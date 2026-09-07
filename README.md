@@ -46,6 +46,13 @@ bundled files, repeated sample timings, independent witnesses, a 36-setting
 mutation matrix, native reference codecs, and alignment memory measurements.
 The raw JSON reports preserve every timing sample and successful round trip.
 
+## Future directions
+
+See [FUTURE_DIRECTIONS.md](FUTURE_DIRECTIONS.md) for the research assessment,
+prioritized experiments, and evaluation criteria. The next priorities are prices
+learned from actual stream models and stronger exact-only controls, followed by
+candidate reuse, run-based edits, and block-level representation selection.
+
 ## Usage
 
 Requires Python 3.10 or later; no third-party dependencies.
