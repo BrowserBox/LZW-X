@@ -8,14 +8,21 @@ Usage:
 Algorithms:
     lzw   - Standard LZW compression
     lzwx  - LZW with edit-distance matching (LZW-X / LZW*)
+    lz77x - Sliding-window LZ77 references with sparse patches
 """
 
 import argparse
+import bisect
 import struct
 import sys
 import time
-from dataclasses import dataclass
-from typing import BinaryIO, Callable
+import zlib
+
+import fuzzy_lzw
+import lz77x
+import wire
+from matching import prefix_scores, apply_patch
+from typing import BinaryIO
 
 
 # ==============================================================================
@@ -80,7 +87,7 @@ class Progress:
 
 class BitWriter:
     def __init__(self):
-        self.buffer = []
+        self.buffer = bytearray()
         self.current_byte = 0
         self.bit_count = 0
 
@@ -118,15 +125,19 @@ class BitReader:
         return bit
 
 
-def arithmetic_encode(symbols: list[int]) -> tuple[bytes, dict[int, int]]:
+def arithmetic_encode(symbols: list[int], frequencies=None) -> tuple[bytes, dict[int, int]]:
     """Encode symbols using Arithmetic coding. Returns (encoded_bytes, freq_table)."""
     if not symbols:
         return b'', {}
 
-    # Build frequency table
-    freq_table = {}
-    for s in symbols:
-        freq_table[s] = freq_table.get(s, 0) + 1
+    # Optional normalized model is shared with version-4 serialization.
+    if frequencies is None:
+        freq_table = {}
+        for symbol in symbols:
+            freq_table[symbol] = freq_table.get(symbol, 0) + 1
+    else:
+        freq_table = frequencies
+    freq_table = wire.normalize(freq_table)
 
     # Build cumulative probability ranges
     # We sort symbols to ensure encoder and decoder agree on order
@@ -241,7 +252,6 @@ def arithmetic_decode(data: bytes, freq_table: dict[int, int], num_symbols: int)
         # count = floor( ( (value - low + 1) * total - 1 ) / range )
         count = ((value - low + 1) * total - 1) // range_val
         
-        import bisect
         # bisect_right returns index where count could be inserted while maintaining order.
         # cum_freq_list is [0, freq1, freq1+freq2, ...]
         # We want index i such that cum_freq_list[i] <= count
@@ -297,126 +307,21 @@ OP_TRANS = 4    # transpose
 MAX_EDIT_DIST = 2  # Maximum edit distance for approximate matching
 
 
-def edit_distance_with_alignment(s: bytes, t: bytes, max_dist: int) -> tuple[int, list[tuple]]:
+def edit_distance_with_alignment(s: bytes, t: bytes, max_dist: int,
+                                 use_transposition: bool = True) -> tuple:
+    """Compatibility helper returning (distance, script, matched_length).
+
+    The compressor uses all feasible prefix endpoints, not just this minimum.
     """
-    Compute edit distance between s and t (full s against prefix of t).
-    Returns (distance, edit_script) or (inf, []) if distance > max_dist.
-
-    Edit script transforms s into t[0:matched_len].
-    """
-    n, m = len(s), len(t)
-    if n == 0:
-        return (m, [(OP_INS, 0, t[i]) for i in range(m)]) if m <= max_dist else (float('inf'), [])
-
-    # DP table
-    # We only need to compute values where |i - j| <= max_dist (plus a bit of margin)
-    # Banded DP: O(N * max_dist)
-    INF = float('inf')
-    dp = [[INF] * (m + 1) for _ in range(n + 1)]
-    dp[0][0] = 0
-    
-    # Initialize bounds for band
-    # i goes from 0 to n
-    # j goes from max(0, i - max_dist) to min(m, i + max_dist + k)
-    # We need a slightly wider band for insertions
-    
-    # Base cases for band
-    for i in range(1, min(n + 1, max_dist + 1)):
-        dp[i][0] = i
-    for j in range(1, min(m + 1, max_dist + 1)):
-        dp[0][j] = j
-        
-    for i in range(1, n + 1):
-        # Determine band range for j
-        # We need to cover the diagonal i=j, plus/minus max_dist
-        # Since we want to find a match for ALL of s, we expect j to be close to i.
-        start_j = max(1, i - max_dist)
-        end_j = min(m + 1, i + max_dist + 1)
-        
-        for j in range(start_j, end_j):
-            if s[i-1] == t[j-1]:
-                dp[i][j] = dp[i-1][j-1]
-            else:
-                cost = 1 + min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1])
-                dp[i][j] = cost
-                
-            # Transposition check (within band)
-            # Damerau-Levenshtein
-            if i > 1 and j > 1 and s[i-1] == t[j-2] and s[i-2] == t[j-1]:
-                 # Only if valid cost
-                 dp[i][j] = min(dp[i][j], dp[i-2][j-2] + 1)
-
-    # Find best j
-    best_j = -1
-    best_dist = INF
-    
-    # We only need to check j where dp[n][j] is valid
-    # The band at row n is [n - max_dist, n + max_dist]
-    start_search = max(1, n - max_dist)
-    end_search = min(m + 1, n + max_dist + 1)
-    
-    for j in range(start_search, end_search):
-        if dp[n][j] <= max_dist:
-            if best_j == -1 or dp[n][j] < best_dist or (dp[n][j] == best_dist and j > best_j):
-                best_j = j
-                best_dist = dp[n][j]
-
-    if best_j == -1:
-        return (INF, [])
-
-    # Backtrace to get edit script
-    edits = []
-    i, j = n, best_j
-    while i > 0 or j > 0:
-        if i > 0 and j > 0 and s[i-1] == t[j-1]:
-            i -= 1
-            j -= 1
-        elif i > 1 and j > 1 and s[i-1] == t[j-2] and s[i-2] == t[j-1] and dp[i][j] == dp[i-2][j-2] + 1:
-            edits.append((OP_TRANS, i-2, 0)) # 0 is dummy char
-            i -= 2
-            j -= 2
-        elif i > 0 and j > 0 and dp[i][j] == dp[i-1][j-1] + 1:
-            edits.append((OP_SUB, i-1, t[j-1]))
-            i -= 1
-            j -= 1
-        elif j > 0 and dp[i][j] == dp[i][j-1] + 1:
-            edits.append((OP_INS, i, t[j-1]))
-            j -= 1
-        elif i > 0 and dp[i][j] == dp[i-1][j] + 1:
-            edits.append((OP_DEL, i-1, 0))
-            i -= 1
-        else:
-            break
-
-    edits.reverse()
-    return (best_dist, edits, best_j)
+    results = prefix_scores(s, t, max_dist, use_transposition, traceback=True)
+    if not results:
+        return float('inf'), [], 0
+    distance, length, script = min(results, key=lambda item: (item[0], -item[1]))
+    return distance, script, length
 
 
 def apply_edits(s: bytes, edits: list[tuple]) -> bytes:
-    """Apply edit script to transform s."""
-    result = list(s)
-    offset = 0
-    for op in edits:
-        if op[0] == OP_SUB:
-            pos = op[1] + offset
-            if 0 <= pos < len(result):
-                result[pos] = op[2]
-        elif op[0] == OP_INS:
-            pos = op[1] + offset
-            if 0 <= pos <= len(result):
-                result.insert(pos, op[2])
-                offset += 1
-        elif op[0] == OP_DEL:
-            pos = op[1] + offset
-            if 0 <= pos < len(result):
-                del result[pos]
-                offset -= 1
-        elif op[0] == OP_TRANS:
-            pos = op[1] + offset
-            if 0 <= pos < len(result) - 1:
-                result[pos], result[pos+1] = result[pos+1], result[pos]
-                # No offset change
-    return bytes(result)
+    return apply_patch(s, edits)
 
 
 # ==============================================================================
@@ -525,220 +430,12 @@ def decode_edits(encoded: list[int], idx: int) -> tuple[list[tuple], int]:
     return edits, idx
 
 
-def lzwx_compress(data: bytes, max_dist: int = MAX_EDIT_DIST, max_dict_size: int = 65536, 
-                  use_transposition: bool = False, use_substitution: bool = False,
-                  progress: Progress | None = None) -> list[int]:
-    """LZWX compression with edit-distance matching."""
-    if not data:
-        return []
-
-    # Initialize dictionary with single bytes
-    dict_size = 256
-    dictionary = {bytes([i]): i for i in range(256)}
-    reverse_dict = {i: bytes([i]) for i in range(256)}
-    
-    # NEIGHBOR GRAPH
-    # neighbors[code] = set of neighbor_codes (dist 1)
-    neighbors = [set() for _ in range(max_dict_size)] # Pre-allocate
-    
-    output = []
-    pos = 0
-    prev = b''
-    data_len = len(data)
-    prev_code = -1 
-
-    # Parameters
-    MAX_NEIGHBORS_SEARCH = 20 # Limit how many neighbors we check
-
-    while pos < data_len:
-        if progress:
-            progress.set(pos)
-        
-        # 1. Exact Match (Standard LZW)
-        best_code = data[pos]
-        best_len = 1
-        best_edits = []
-        best_gain = 1
-        
-        # LZW Longest Match
-        current = bytes([data[pos]])
-        exact_code = dictionary.get(current)
-        
-        # Optimized inner loop for exact match
-        i = pos + 1
-        while i < data_len:
-            byte = data[i]
-            candidate = current + bytes([byte])
-            if candidate in dictionary:
-                current = candidate
-                exact_code = dictionary[current]
-                i += 1
-            else:
-                break
-        
-        exact_len = len(current)
-        
-        if exact_len > best_len:
-            best_code = exact_code
-            best_len = exact_len
-            best_edits = []
-            best_gain = exact_len
-
-        # 2. Approximate Match via Graph
-        if max_dist > 0 and exact_code is not None:
-            # Check neighbors of exact_code
-            candidates = list(neighbors[exact_code])
-            
-            checked = 0
-            for cand_code in candidates:
-                if checked >= MAX_NEIGHBORS_SEARCH:
-                    break
-                
-                entry = reverse_dict[cand_code]
-                
-                # Filter crazy lengths
-                if abs(len(entry) - exact_len) > max_dist:
-                    continue
-                
-                checked += 1
-                
-                # Check alignment
-                window_len = len(entry) + max_dist
-                window = data[pos : min(pos + window_len, data_len)]
-                
-                result = edit_distance_with_alignment(entry, window, max_dist)
-                
-                if result[0] != float('inf'):
-                    dist, edits, matched_len = result
-                    edit_cost = 1 + len(edits) * 3
-                    gain = matched_len - edit_cost
-                    
-                    if gain > best_gain:
-                        best_code = cand_code
-                        best_len = matched_len
-                        best_edits = edits
-                        best_gain = gain
-
-        # Output
-        output.append(best_code)
-        output.extend(encode_edits(best_edits))
-
-        # Reconstruct actual for dictionary update
-        if best_edits:
-            actual = apply_edits(reverse_dict[best_code], best_edits)
-        else:
-            if best_len == exact_len:
-                actual = current
-            else:
-                if best_code in reverse_dict:
-                    actual = reverse_dict[best_code]
-                else:
-                    actual = bytes([best_code])
-                if len(actual) < best_len:
-                    actual = data[pos:pos+best_len]
-
-        # Dictionary Update (Graph Maintenance)
-        if prev and pos + best_len < data_len:
-            new_char = actual[0:1] # bytes
-            new_entry = prev + new_char
-            
-            if new_entry not in dictionary:
-                if dict_size < max_dict_size: # Bounds check
-                    new_code = dict_size
-                    dictionary[new_entry] = new_code
-                    reverse_dict[new_code] = new_entry
-                    
-                    # LINKING THE GRAPH
-                    # 1. Link to Prev (Deletion of last char)
-                    if prev_code != -1:
-                        neighbors[new_code].add(prev_code)
-                        neighbors[prev_code].add(new_code)
-                        
-                        # 2. Propagate neighbors from Prev (Deletions/Extensions)
-                        p_neighbors = neighbors[prev_code]
-                        for n_code in p_neighbors:
-                            # If P has neighbor N, check if N + c exists.
-                            n_entry = reverse_dict[n_code]
-                            target_entry = n_entry + new_char
-                            
-                            target_code = dictionary.get(target_entry)
-                            if target_code is not None:
-                                # Found parallel edge!
-                                neighbors[new_code].add(target_code)
-                                neighbors[target_code].add(new_code)
-
-                        # 3. Transposition Linking (Optional)
-                        if use_transposition:
-                            # New = Prev + c. Prev = PrevPrev + d. So New = ...dc
-                            # Transposition = ...cd = PrevPrev + c + d
-                            # Check if 'PrevPrev' exists (len(Prev) > 1)
-                            if len(prev) > 0:
-                                # d = prev[-1]
-                                d_char = prev[-1:]
-                                # PrevPrev = prev[:-1]
-                                prev_prev_str = prev[:-1]
-                                
-                                # Construct Transposed Candidate
-                                # T = PrevPrev + c + d
-                                transposed_entry = prev_prev_str + new_char + d_char
-                                
-                                t_code = dictionary.get(transposed_entry)
-                                if t_code is not None:
-                                    # Link New and Transposed
-                                    neighbors[new_code].add(t_code)
-                                    neighbors[t_code].add(new_code)
-
-                        # 4. Substitution Linking (Optional)
-                        if use_substitution:
-                             # If we have Prev (parent), check all siblings of Prev.
-                             # Siblings are neighbors of Prev that have same length as Prev.
-                             # Actually simpler: if 'New' = 'Prev' + 'c', check if 'Prev' + 'x' exists.
-                             # 'Prev' + 'x' is a substitution neighbor of 'New' (dist 1: 'c' <-> 'x')
-                             # This is implicit in the graph structure? 
-                             # No. 'Prev'+'c' and 'Prev'+'x' are distance 1 apart (substitute c <-> x).
-                             # We need to link them.
-                             
-                             # Iterate over all possible bytes x != c? Too slow (255 checks).
-                             # Optimization: Iterate over existing extensions of Prev?
-                             # We don't store "children of Prev".
-                             # But 'Prev' + 'x' would have linked to 'Prev' when it was created (step 1).
-                             # So 'Prev'+'x' is in neighbors[prev_code]!
-                             
-                             for neighbor_code in neighbors[prev_code]:
-                                 neighbor_entry = reverse_dict[neighbor_code]
-                                 # We are looking for siblings: len(neighbor) == len(New) == len(Prev) + 1
-                                 if len(neighbor_entry) == len(new_entry):
-                                     # Verify it's a substitution (same prefix 'Prev')
-                                     # Since neighbor is connected to Prev, and len is same, 
-                                     # and neighbor != Prev (len diff), it MUST be an extension of Prev?
-                                     # Not necessarily. Could be a deletion from Prev+y+z? No dist 1.
-                                     # It could be 'Prev' + 'x'.
-                                     
-                                     # Check if neighbor starts with Prev (optimization)
-                                     # Actually we know:
-                                     # New = Prev + c
-                                     # Neighbor linked to Prev.
-                                     # If Neighbor = Prev + x, then dist(New, Neighbor) = 1 (Sub c<->x)
-                                     
-                                     if neighbor_entry.startswith(prev):
-                                          neighbors[new_code].add(neighbor_code)
-                                          neighbors[neighbor_code].add(new_code)
-                                
-                    dict_size += 1
-
-        prev = actual
-        # Track prev_code for next iteration
-        if not best_edits:
-            prev_code = best_code
-        else:
-            prev_code = dictionary.get(actual, -1)
-            
-        pos += best_len
-
-    if progress:
-        progress.finish()
-
-    return output
+def lzwx_compress(data: bytes, max_dist: int = MAX_EDIT_DIST, max_dict_size: int = 65536,
+                  use_transposition: bool = False, use_substitution: bool = True,
+                  progress: Progress | None = None, stats=None,
+                  candidate_limit: int = 16) -> list[int]:
+    return fuzzy_lzw.compress(data, max_dist, max_dict_size, use_transposition,
+                              use_substitution, progress, stats, candidate_limit)
 
 
 def lzwx_decompress(encoded: list[int], max_dict_size: int = 65536, progress: Progress | None = None) -> bytes:
@@ -806,7 +503,8 @@ def lzwx_decompress(encoded: list[int], max_dict_size: int = 65536, progress: Pr
 
 MAGIC_LZW = b'LZW\x00'
 MAGIC_LZWX = b'LZWX'
-VERSION = 3  # Bump version for new format with dict_size in header
+MAGIC_LZ77X = b'LZ7X'
+VERSION = 4  # Compact typed streams, bounded models, and checksum
 
 
 def separate_lzwx_streams(mixed: list[int]) -> tuple[list[int], list[int]]:
@@ -857,55 +555,61 @@ def restore_lzwx_streams(codes_stream: list[int], edits_stream: list[int]) -> li
     return mixed
 
 
-def write_compressed(f: BinaryIO, algo: str, data: bytes, max_dict_size: int = 65536, 
-                     use_transposition: bool = False, use_substitution: bool = False,
-                     show_progress: bool = False):
-    """Write compressed data to file with header."""
-    # Compress
-    progress = Progress(len(data), desc=f"Compressing ({algo.upper()})", enabled=show_progress) if show_progress else None
-
+def write_compressed(f: BinaryIO, algo: str, data: bytes, max_dict_size: int = 65536,
+                     use_transposition: bool = False, use_substitution: bool = True,
+                     show_progress: bool = False, max_dist: int = MAX_EDIT_DIST,
+                     stats=None, candidate_limit: int = 16):
+    if not 256 <= max_dict_size <= 1 << 24:
+        raise ValueError('Dictionary/window size must be between 256 and 16777216')
+    if not 0 <= max_dist <= 8 or candidate_limit < 1:
+        raise ValueError('Invalid edit budget or candidate limit')
+    progress = Progress(len(data), desc=f'Compressing ({algo.upper()})', enabled=show_progress) if show_progress else None
     if algo == 'lzw':
-        codes = lzw_compress(data, max_dict_size=max_dict_size, progress=progress)
-        magic = MAGIC_LZW
+        codes = lzw_compress(data, max_dict_size, progress)
+        magic, streams = MAGIC_LZW, [codes]
+        if stats is not None:
+            stats.update(phrases=len(codes), edited_phrases=0, edited_bytes=0)
+    elif algo == 'lzwx':
+        mixed = lzwx_compress(data, max_dist, max_dict_size, use_transposition,
+                             use_substitution, progress, stats, candidate_limit)
+        magic, streams = MAGIC_LZWX, wire.lzwx_streams(mixed)
+    elif algo == 'lz77x':
+        tokens = lz77x.compress(data, max_dist=max_dist, window=max_dict_size,
+                              use_transposition=use_transposition,
+                              use_substitution=use_substitution, stats=stats,
+                              candidate_limit=candidate_limit, progress=progress)
+        magic, streams = MAGIC_LZ77X, wire.lz77_streams(tokens)
     else:
-        # Returns interleaved stream
-        mixed_codes = lzwx_compress(data, max_dict_size=max_dict_size, 
-                              use_transposition=use_transposition, use_substitution=use_substitution,
-                              progress=progress)
-        magic = MAGIC_LZWX
-
-    # Write header
-    f.write(magic)
-    f.write(struct.pack('<B', VERSION))
-    f.write(struct.pack('<I', max_dict_size))     # Store dictionary size
-    f.write(struct.pack('<Q', len(data)))         # Original size
-    
-    # Helper to write a stream
-    def write_stream(symbols):
-        encoded, freq_table = arithmetic_encode(symbols)
-        f.write(struct.pack('<Q', len(symbols)))      # Number of symbols
-        f.write(struct.pack('<I', len(freq_table)))
-        for sym, freq in freq_table.items():
-            f.write(struct.pack('<I', sym))
-            f.write(struct.pack('<I', freq))
-        f.write(struct.pack('<Q', len(encoded)))
-        f.write(encoded)
-
-    if algo == 'lzw':
-        f.write(struct.pack('<Q', len(codes)))        # Total symbols (legacy field, redundant with stream)
-        f.write(struct.pack('<B', 1))                 # Stream Count = 1
-        write_stream(codes)
-    else:
-        # Dual Stream (Codes + Edits)
-        codes_stream, edits_stream = separate_lzwx_streams(mixed_codes)
-        
-        f.write(struct.pack('<Q', len(mixed_codes)))  # Total mixed symbols (legacy field)
-        f.write(struct.pack('<B', 2))                 # Stream Count = 2
-        write_stream(codes_stream)
-        write_stream(edits_stream)
+        raise ValueError(f'Unknown algorithm: {algo}')
+    wire.write(f, magic, data, max_dict_size, streams, arithmetic_encode, stats)
 
 
 def read_compressed(f: BinaryIO, show_progress: bool = False) -> tuple[str, bytes]:
+    start = f.tell()
+    magic = wire.read_exact(f, 4)
+    version = wire.read_exact(f, 1)[0]
+    if version == 3 and magic in (MAGIC_LZW, MAGIC_LZWX):
+        f.seek(start)
+        return _read_legacy(f, show_progress)
+    if version != VERSION:
+        raise ValueError(f'Unsupported version: {version}')
+    variants = {MAGIC_LZW: ('lzw', 1), MAGIC_LZWX: ('lzwx', 5), MAGIC_LZ77X: ('lz77x', 9)}
+    if magic not in variants:
+        raise ValueError(f'Invalid file magic: {magic}')
+    algo, count = variants[magic]
+    dictionary_size, original_size, checksum, streams = wire.read(f, count, arithmetic_decode)
+    if algo == 'lzw':
+        data = lzw_decompress(streams[0], dictionary_size)
+    elif algo == 'lzwx':
+        data = lzwx_decompress(wire.lzwx_restore(streams), dictionary_size)
+    else:
+        data = lz77x.decompress(wire.lz77_restore(streams), original_size)
+    if len(data) != original_size or zlib.crc32(data) != checksum:
+        raise ValueError('Decompressed size or checksum mismatch')
+    return algo, data
+
+
+def _read_legacy(f: BinaryIO, show_progress: bool = False) -> tuple[str, bytes]:
     """Read and decompress file. Returns (algo, decompressed_data)."""
     magic = f.read(4)
     if magic == MAGIC_LZW:
@@ -916,15 +620,9 @@ def read_compressed(f: BinaryIO, show_progress: bool = False) -> tuple[str, byte
         raise ValueError(f"Invalid file magic: {magic}")
 
     version = struct.unpack('<B', f.read(1))[0]
-    if version != VERSION:
-        # Basic backward compatibility for old format
-        if version == 2:
-            max_dict_size = 65536 # Default for old version
-            f.seek(-1, 1) # Rewind by 1 byte to re-read the version byte as part of the next field in old format
-        else:
-            raise ValueError(f"Unsupported version: {version}")
-    else:
-        max_dict_size = struct.unpack('<I', f.read(4))[0]
+    if version != 3:
+        raise ValueError(f'Unsupported legacy version: {version}')
+    max_dict_size = struct.unpack('<I', f.read(4))[0]
 
     original_size = struct.unpack('<Q', f.read(8))[0]
     _ = struct.unpack('<Q', f.read(8))[0] # Total symbols (ignore)
@@ -962,6 +660,8 @@ def read_compressed(f: BinaryIO, show_progress: bool = False) -> tuple[str, byte
     else:
         data = lzwx_decompress(codes, max_dict_size=max_dict_size, progress=progress)
 
+    if len(data) != original_size:
+        raise ValueError('Decompressed size mismatch')
     return algo, data
 
 
@@ -978,7 +678,7 @@ def main():
     )
     parser.add_argument('--mode', '-m', required=True, choices=['compress', 'decompress'],
                         help='Operation mode')
-    parser.add_argument('--algo', '-a', choices=['lzw', 'lzwx'], default='lzwx',
+    parser.add_argument('--algo', '-a', choices=['lzw', 'lzwx', 'lz77x'], default='lzwx',
                         help='Algorithm (default: lzwx)')
     parser.add_argument('input', help='Input file (use - for stdin)')
     parser.add_argument('output', help='Output file (use - for stdout)')
@@ -989,9 +689,16 @@ def main():
     parser.add_argument('--dict-size', '-d', type=int, default=65536,
                         help='Maximum dictionary size (default: 65536)')
     parser.add_argument('--use-transposition', action='store_true',
-                        help='Enable transposition (Damerau-Levenshtein) edges in graph')
-    parser.add_argument('--use-substitution', action='store_true',
-                        help='Enable substitution edges in graph (default: disabled)')
+                        help='Enable adjacent transposition edits (optimal string alignment)')
+    parser.add_argument('--use-substitution', action='store_true', default=True,
+                        help='Enable substitutions (default)')
+    parser.add_argument('--no-substitution', action='store_false', dest='use_substitution',
+                        help='Disable substitution edits')
+    parser.add_argument('--max-dist', type=int, default=2,
+                        help='Maximum edits per reference; 0 is the exact-only control')
+    parser.add_argument('--candidates', type=int, default=16,
+                        help='Maximum candidate references per position')
+    parser.add_argument('--stats-json', help='Write compression measurements as JSON')
 
     args = parser.parse_args()
 
@@ -1006,11 +713,20 @@ def main():
         # Compress
         import io
         buf = io.BytesIO()
+        stats = {}
+        started = time.perf_counter()
         write_compressed(buf, args.algo, in_data, max_dict_size=args.dict_size, 
                          use_transposition=args.use_transposition,
                          use_substitution=args.use_substitution,
-                         show_progress=args.progress)
+                         show_progress=args.progress, max_dist=args.max_dist,
+                         candidate_limit=args.candidates, stats=stats)
         out_data = buf.getvalue()
+        stats.update(algorithm=args.algo, original_bytes=len(in_data),
+                     compressed_bytes=len(out_data), seconds=time.perf_counter() - started)
+        if args.stats_json:
+            import json
+            with open(args.stats_json, 'w') as stats_file:
+                json.dump(stats, stats_file, indent=2)
 
         if args.verbose:
             ratio = len(out_data) / len(in_data) * 100 if in_data else 0

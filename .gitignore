@@ -4,3 +4,4 @@ __pycache__/
 *.lzw
 *.lzwx
 .DS_Store
+*.lz77x

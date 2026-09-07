@@ -1,0 +1,1141 @@
+{
+  "source_report": "benchmark_results.json",
+  "repeats": 3,
+  "note": "Native practical references; different dictionaries and models, not patch ablations.",
+  "results": [
+    {
+      "dataset": "karamazov.txt",
+      "variant": "zlib-6",
+      "compressed_bytes": 38448,
+      "encode_seconds": 0.009664083132520318,
+      "decode_seconds": 0.00038541690446436405,
+      "encode_samples": [
+        0.009664083132520318,
+        0.00967062497511506,
+        0.008875000057742
+      ],
+      "decode_samples": [
+        0.00038541690446436405,
+        0.0004571659956127405,
+        0.0003031669184565544
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "karamazov.txt",
+      "variant": "bzip2-9",
+      "compressed_bytes": 32092,
+      "encode_seconds": 0.013719083042815328,
+      "decode_seconds": 0.005445208866149187,
+      "encode_samples": [
+        0.015163999982178211,
+        0.013719083042815328,
+        0.013358583208173513
+      ],
+      "decode_samples": [
+        0.005661332979798317,
+        0.005251541966572404,
+        0.005445208866149187
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "karamazov.txt",
+      "variant": "lzma-6",
+      "compressed_bytes": 35076,
+      "encode_seconds": 0.05551300011575222,
+      "decode_seconds": 0.002924500033259392,
+      "encode_samples": [
+        0.06017849990166724,
+        0.05551300011575222,
+        0.051224208902567625
+      ],
+      "decode_samples": [
+        0.004306707996875048,
+        0.0028828750364482403,
+        0.002924500033259392
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "megavirus.fasta.txt",
+      "variant": "zlib-6",
+      "compressed_bytes": 28842,
+      "encode_seconds": 0.03261020896025002,
+      "decode_seconds": 0.0003069171216338873,
+      "encode_samples": [
+        0.03383633284829557,
+        0.03261020896025002,
+        0.032363791950047016
+      ],
+      "decode_samples": [
+        0.0003069171216338873,
+        0.00030937488190829754,
+        0.00029316707514226437
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "megavirus.fasta.txt",
+      "variant": "bzip2-9",
+      "compressed_bytes": 27227,
+      "encode_seconds": 0.01462720800191164,
+      "decode_seconds": 0.004963624989613891,
+      "encode_samples": [
+        0.01462720800191164,
+        0.014431500108912587,
+        0.015378749929368496
+      ],
+      "decode_samples": [
+        0.005031875101849437,
+        0.004963624989613891,
+        0.004926166031509638
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "megavirus.fasta.txt",
+      "variant": "lzma-6",
+      "compressed_bytes": 26128,
+      "encode_seconds": 0.07534029195085168,
+      "decode_seconds": 0.0028680418618023396,
+      "encode_samples": [
+        0.07534029195085168,
+        0.07756733312271535,
+        0.07293458399362862
+      ],
+      "decode_samples": [
+        0.0028680418618023396,
+        0.0028744591400027275,
+        0.0022505419328808784
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "std_image.h",
+      "variant": "zlib-6",
+      "compressed_bytes": 25955,
+      "encode_seconds": 0.004838249878957868,
+      "decode_seconds": 0.0002910420298576355,
+      "encode_samples": [
+        0.004412041045725346,
+        0.004838249878957868,
+        0.005135082872584462
+      ],
+      "decode_samples": [
+        0.0002395829651504755,
+        0.0002919579856097698,
+        0.0002910420298576355
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "std_image.h",
+      "variant": "bzip2-9",
+      "compressed_bytes": 24508,
+      "encode_seconds": 0.012127208057790995,
+      "decode_seconds": 0.003581250086426735,
+      "encode_samples": [
+        0.01242287503555417,
+        0.012127208057790995,
+        0.010361457942053676
+      ],
+      "decode_samples": [
+        0.003581250086426735,
+        0.0034650000743567944,
+        0.004060124978423119
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "std_image.h",
+      "variant": "lzma-6",
+      "compressed_bytes": 23408,
+      "encode_seconds": 0.04135904088616371,
+      "decode_seconds": 0.002802707953378558,
+      "encode_samples": [
+        0.042301374953240156,
+        0.04135904088616371,
+        0.0403499158564955
+      ],
+      "decode_samples": [
+        0.0029018749482929707,
+        0.00207108398899436,
+        0.002802707953378558
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "dna-L64-p0.01-sub",
+      "variant": "zlib-6",
+      "compressed_bytes": 3606,
+      "encode_seconds": 0.002829124918207526,
+      "decode_seconds": 7.424992509186268e-05,
+      "encode_samples": [
+        0.002914499957114458,
+        0.002829124918207526,
+        0.0027540840674191713
+      ],
+      "decode_samples": [
+        7.166597060859203e-05,
+        7.424992509186268e-05,
+        7.750000804662704e-05
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "dna-L64-p0.01-sub",
+      "variant": "bzip2-9",
+      "compressed_bytes": 3577,
+      "encode_seconds": 0.011352041969075799,
+      "decode_seconds": 0.0015541668981313705,
+      "encode_samples": [
+        0.011993583990260959,
+        0.011352041969075799,
+        0.011263832915574312
+      ],
+      "decode_samples": [
+        0.0015541668981313705,
+        0.0010958330240100622,
+        0.0015616659075021744
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "dna-L64-p0.01-sub",
+      "variant": "lzma-6",
+      "compressed_bytes": 2816,
+      "encode_seconds": 0.019896874902769923,
+      "decode_seconds": 0.0005547921173274517,
+      "encode_samples": [
+        0.01937325019389391,
+        0.020355500048026443,
+        0.019896874902769923
+      ],
+      "decode_samples": [
+        0.0005547921173274517,
+        0.0005561658181250095,
+        0.0005446251016110182
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "dna-L256-p0.01-mixed",
+      "variant": "zlib-6",
+      "compressed_bytes": 3801,
+      "encode_seconds": 0.0021433329675346613,
+      "decode_seconds": 5.324999801814556e-05,
+      "encode_samples": [
+        0.0026069581508636475,
+        0.0021433329675346613,
+        0.002125791972503066
+      ],
+      "decode_samples": [
+        8.283299393951893e-05,
+        5.324999801814556e-05,
+        5.179084837436676e-05
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "dna-L256-p0.01-mixed",
+      "variant": "bzip2-9",
+      "compressed_bytes": 4398,
+      "encode_seconds": 0.010627958923578262,
+      "decode_seconds": 0.0017312080599367619,
+      "encode_samples": [
+        0.010627958923578262,
+        0.010528124868869781,
+        0.010668249800801277
+      ],
+      "decode_samples": [
+        0.0017590411007404327,
+        0.0012186660896986723,
+        0.0017312080599367619
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "dna-L256-p0.01-mixed",
+      "variant": "lzma-6",
+      "compressed_bytes": 3216,
+      "encode_seconds": 0.017127708066254854,
+      "decode_seconds": 0.0004185410216450691,
+      "encode_samples": [
+        0.01690720790065825,
+        0.017127708066254854,
+        0.01735445810481906
+      ],
+      "decode_samples": [
+        0.0005690420512109995,
+        0.0004185410216450691,
+        0.0004163330886512995
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "dna-L1024-p0.001-mixed",
+      "variant": "zlib-6",
+      "compressed_bytes": 7567,
+      "encode_seconds": 0.00809324998408556,
+      "decode_seconds": 0.0001022089272737503,
+      "encode_samples": [
+        0.007584833074361086,
+        0.00809324998408556,
+        0.008894374826923013
+      ],
+      "decode_samples": [
+        9.508314542472363e-05,
+        0.0001022089272737503,
+        0.00010224990546703339
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "dna-L1024-p0.001-mixed",
+      "variant": "bzip2-9",
+      "compressed_bytes": 6428,
+      "encode_seconds": 0.011719249887391925,
+      "decode_seconds": 0.0016686248127371073,
+      "encode_samples": [
+        0.011719249887391925,
+        0.010966083034873009,
+        0.01202466688118875
+      ],
+      "decode_samples": [
+        0.002175833098590374,
+        0.0016686248127371073,
+        0.0014615419786423445
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "dna-L1024-p0.001-mixed",
+      "variant": "lzma-6",
+      "compressed_bytes": 3076,
+      "encode_seconds": 0.012473125010728836,
+      "decode_seconds": 0.0004917080514132977,
+      "encode_samples": [
+        0.012473125010728836,
+        0.012409833027049899,
+        0.014074916951358318
+      ],
+      "decode_samples": [
+        0.0004917080514132977,
+        0.0004853750579059124,
+        0.0005144160240888596
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "dna-L1024-p0.01-mixed",
+      "variant": "zlib-6",
+      "compressed_bytes": 7838,
+      "encode_seconds": 0.007557000033557415,
+      "decode_seconds": 0.00010475004091858864,
+      "encode_samples": [
+        0.007497292011976242,
+        0.008171958150342107,
+        0.007557000033557415
+      ],
+      "decode_samples": [
+        0.00010475004091858864,
+        0.00010491698049008846,
+        9.941705502569675e-05
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "dna-L1024-p0.01-mixed",
+      "variant": "bzip2-9",
+      "compressed_bytes": 7890,
+      "encode_seconds": 0.008915459038689733,
+      "decode_seconds": 0.0019850421231240034,
+      "encode_samples": [
+        0.008915459038689733,
+        0.009512125048786402,
+        0.008578915847465396
+      ],
+      "decode_samples": [
+        0.0021055410616099834,
+        0.0019850421231240034,
+        0.001701874891296029
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "dna-L1024-p0.01-mixed",
+      "variant": "lzma-6",
+      "compressed_bytes": 4280,
+      "encode_seconds": 0.017919124802574515,
+      "decode_seconds": 0.0006942078471183777,
+      "encode_samples": [
+        0.01989700016565621,
+        0.017919124802574515,
+        0.01779404212720692
+      ],
+      "decode_samples": [
+        0.0006942078471183777,
+        0.0007155418861657381,
+        0.0005005409475415945
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "dna-L1024-p0.05-mixed",
+      "variant": "zlib-6",
+      "compressed_bytes": 13703,
+      "encode_seconds": 0.012637833133339882,
+      "decode_seconds": 0.0001318331342190504,
+      "encode_samples": [
+        0.013421166921034455,
+        0.012300666887313128,
+        0.012637833133339882
+      ],
+      "decode_samples": [
+        0.000131125096231699,
+        0.00014783279038965702,
+        0.0001318331342190504
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "dna-L1024-p0.05-mixed",
+      "variant": "bzip2-9",
+      "compressed_bytes": 11625,
+      "encode_seconds": 0.009375874884426594,
+      "decode_seconds": 0.0024224999360740185,
+      "encode_samples": [
+        0.009364999830722809,
+        0.009375874884426594,
+        0.009998291032388806
+      ],
+      "decode_samples": [
+        0.002406582934781909,
+        0.0024224999360740185,
+        0.002461249940097332
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "dna-L1024-p0.05-mixed",
+      "variant": "lzma-6",
+      "compressed_bytes": 7200,
+      "encode_seconds": 0.03002379206009209,
+      "decode_seconds": 0.0008054999634623528,
+      "encode_samples": [
+        0.029137790901586413,
+        0.03002379206009209,
+        0.03052791696973145
+      ],
+      "decode_samples": [
+        0.0009093750268220901,
+        0.0008054999634623528,
+        0.0007815829012542963
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "logs",
+      "variant": "zlib-6",
+      "compressed_bytes": 5727,
+      "encode_seconds": 0.0010191251058131456,
+      "decode_seconds": 7.679197005927563e-05,
+      "encode_samples": [
+        0.0011487090960144997,
+        0.0010191251058131456,
+        0.0008911250624805689
+      ],
+      "decode_samples": [
+        7.679197005927563e-05,
+        7.970910519361496e-05,
+        6.649992428719997e-05
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "logs",
+      "variant": "bzip2-9",
+      "compressed_bytes": 3424,
+      "encode_seconds": 0.006580875022336841,
+      "decode_seconds": 0.0011372079607099295,
+      "encode_samples": [
+        0.006702041951939464,
+        0.006414625095203519,
+        0.006580875022336841
+      ],
+      "decode_samples": [
+        0.0011372079607099295,
+        0.0008468329906463623,
+        0.001138749998062849
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "logs",
+      "variant": "lzma-6",
+      "compressed_bytes": 4476,
+      "encode_seconds": 0.028875542106106877,
+      "decode_seconds": 0.0006807500030845404,
+      "encode_samples": [
+        0.028875542106106877,
+        0.029571832856163383,
+        0.028778874780982733
+      ],
+      "decode_samples": [
+        0.000568541930988431,
+        0.0006807500030845404,
+        0.0007721248548477888
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "random",
+      "variant": "zlib-6",
+      "compressed_bytes": 65562,
+      "encode_seconds": 0.002563792048022151,
+      "decode_seconds": 3.7665944546461105e-05,
+      "encode_samples": [
+        0.002536291955038905,
+        0.002563792048022151,
+        0.002566833049058914
+      ],
+      "decode_samples": [
+        2.8416980057954788e-05,
+        3.7665944546461105e-05,
+        4.587508738040924e-05
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "random",
+      "variant": "bzip2-9",
+      "compressed_bytes": 66160,
+      "encode_seconds": 0.013458541128784418,
+      "decode_seconds": 0.005618332885205746,
+      "encode_samples": [
+        0.012801375007256866,
+        0.013846084009855986,
+        0.013458541128784418
+      ],
+      "decode_samples": [
+        0.005738625070080161,
+        0.004805916920304298,
+        0.005618332885205746
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "random",
+      "variant": "lzma-6",
+      "compressed_bytes": 65600,
+      "encode_seconds": 0.020801667124032974,
+      "decode_seconds": 0.00024929200299084187,
+      "encode_samples": [
+        0.020801667124032974,
+        0.020621958188712597,
+        0.021944500040262938
+      ],
+      "decode_samples": [
+        0.00024929200299084187,
+        0.00019654189236462116,
+        0.0002514999359846115
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-exact-periodic",
+      "variant": "zlib-6",
+      "compressed_bytes": 608,
+      "encode_seconds": 0.00036304094828665257,
+      "decode_seconds": 4.1250139474868774e-05,
+      "encode_samples": [
+        0.00043879193253815174,
+        0.00036304094828665257,
+        0.0003179160412400961
+      ],
+      "decode_samples": [
+        4.2750034481287e-05,
+        4.1250139474868774e-05,
+        3.079208545386791e-05
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-exact-periodic",
+      "variant": "bzip2-9",
+      "compressed_bytes": 783,
+      "encode_seconds": 0.01703758304938674,
+      "decode_seconds": 0.0017038339283317327,
+      "encode_samples": [
+        0.016314957989379764,
+        0.01703758304938674,
+        0.017046791967004538
+      ],
+      "decode_samples": [
+        0.0017704581841826439,
+        0.0017038339283317327,
+        0.0016750418581068516
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-exact-periodic",
+      "variant": "lzma-6",
+      "compressed_bytes": 412,
+      "encode_seconds": 0.0026916249189525843,
+      "decode_seconds": 0.00031700008548796177,
+      "encode_samples": [
+        0.0027562500908970833,
+        0.0026916249189525843,
+        0.002508792094886303
+      ],
+      "decode_samples": [
+        0.0002415408380329609,
+        0.00032695895060896873,
+        0.00031700008548796177
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-boundary-sub",
+      "variant": "zlib-6",
+      "compressed_bytes": 768,
+      "encode_seconds": 0.0004095828626304865,
+      "decode_seconds": 3.7125078961253166e-05,
+      "encode_samples": [
+        0.0004524160176515579,
+        0.0004095828626304865,
+        0.0003837919794023037
+      ],
+      "decode_samples": [
+        4.645809531211853e-05,
+        3.7125078961253166e-05,
+        3.4499913454055786e-05
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-boundary-sub",
+      "variant": "bzip2-9",
+      "compressed_bytes": 829,
+      "encode_seconds": 0.023531541926786304,
+      "decode_seconds": 0.0009162910282611847,
+      "encode_samples": [
+        0.023769916035234928,
+        0.023531541926786304,
+        0.023334624944254756
+      ],
+      "decode_samples": [
+        0.0009087920188903809,
+        0.0014805840328335762,
+        0.0009162910282611847
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-boundary-sub",
+      "variant": "lzma-6",
+      "compressed_bytes": 444,
+      "encode_seconds": 0.0032722498290240765,
+      "decode_seconds": 0.00023320899344980717,
+      "encode_samples": [
+        0.0032722498290240765,
+        0.0033093749079853296,
+        0.002530541969463229
+      ],
+      "decode_samples": [
+        0.0002002918627113104,
+        0.0002596250269562006,
+        0.00023320899344980717
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-boundary-ins",
+      "variant": "zlib-6",
+      "compressed_bytes": 1375,
+      "encode_seconds": 0.00042758299969136715,
+      "decode_seconds": 3.308313898742199e-05,
+      "encode_samples": [
+        0.0004607921000570059,
+        0.00042758299969136715,
+        0.0004127500578761101
+      ],
+      "decode_samples": [
+        4.25421167165041e-05,
+        3.308313898742199e-05,
+        3.14170029014349e-05
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-boundary-ins",
+      "variant": "bzip2-9",
+      "compressed_bytes": 1262,
+      "encode_seconds": 0.012783374870195985,
+      "decode_seconds": 0.0009305840358138084,
+      "encode_samples": [
+        0.011659667128697038,
+        0.012783374870195985,
+        0.012936457991600037
+      ],
+      "decode_samples": [
+        0.0013982080854475498,
+        0.0008988340850919485,
+        0.0009305840358138084
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-boundary-ins",
+      "variant": "lzma-6",
+      "compressed_bytes": 772,
+      "encode_seconds": 0.003726875176653266,
+      "decode_seconds": 0.00029420782811939716,
+      "encode_samples": [
+        0.0051251251716166735,
+        0.003726875176653266,
+        0.0036102498415857553
+      ],
+      "decode_samples": [
+        0.00029420782811939716,
+        0.00022266688756644726,
+        0.00029733311384916306
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-boundary-del",
+      "variant": "zlib-6",
+      "compressed_bytes": 793,
+      "encode_seconds": 0.0003829591441899538,
+      "decode_seconds": 3.7041958421468735e-05,
+      "encode_samples": [
+        0.00040508294478058815,
+        0.0003829591441899538,
+        0.00036058411933481693
+      ],
+      "decode_samples": [
+        4.824995994567871e-05,
+        3.7041958421468735e-05,
+        3.445800393819809e-05
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-boundary-del",
+      "variant": "bzip2-9",
+      "compressed_bytes": 873,
+      "encode_seconds": 0.019063749816268682,
+      "decode_seconds": 0.0009211248252540827,
+      "encode_samples": [
+        0.019063749816268682,
+        0.01822091592475772,
+        0.019185208017006516
+      ],
+      "decode_samples": [
+        0.0009211248252540827,
+        0.0007663341239094734,
+        0.0009212910663336515
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-boundary-del",
+      "variant": "lzma-6",
+      "compressed_bytes": 448,
+      "encode_seconds": 0.0029777500312775373,
+      "decode_seconds": 0.0002490000333636999,
+      "encode_samples": [
+        0.00327291595749557,
+        0.0029777500312775373,
+        0.002730167005211115
+      ],
+      "decode_samples": [
+        0.00020500016398727894,
+        0.0002709170803427696,
+        0.0002490000333636999
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-boundary-trans",
+      "variant": "zlib-6",
+      "compressed_bytes": 773,
+      "encode_seconds": 0.000418167095631361,
+      "decode_seconds": 3.933301195502281e-05,
+      "encode_samples": [
+        0.000418167095631361,
+        0.0003875000402331352,
+        0.00046675000339746475
+      ],
+      "decode_samples": [
+        4.779198206961155e-05,
+        3.629177808761597e-05,
+        3.933301195502281e-05
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-boundary-trans",
+      "variant": "bzip2-9",
+      "compressed_bytes": 849,
+      "encode_seconds": 0.024097624933347106,
+      "decode_seconds": 0.0015996249858289957,
+      "encode_samples": [
+        0.024097624933347106,
+        0.02313612517900765,
+        0.024346041958779097
+      ],
+      "decode_samples": [
+        0.0015996249858289957,
+        0.0018500417936593294,
+        0.0015357080847024918
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-boundary-trans",
+      "variant": "lzma-6",
+      "compressed_bytes": 448,
+      "encode_seconds": 0.0026722911279648542,
+      "decode_seconds": 0.00027308310382068157,
+      "encode_samples": [
+        0.0026722911279648542,
+        0.002641499973833561,
+        0.003317417111247778
+      ],
+      "decode_samples": [
+        0.00031633395701646805,
+        0.0002066250890493393,
+        0.00027308310382068157
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-fresh-binary-edits",
+      "variant": "zlib-6",
+      "compressed_bytes": 2351,
+      "encode_seconds": 0.0008093749638646841,
+      "decode_seconds": 6.029102951288223e-05,
+      "encode_samples": [
+        0.0008112920913845301,
+        0.0008093749638646841,
+        0.0007406249642372131
+      ],
+      "decode_samples": [
+        6.19168858975172e-05,
+        6.029102951288223e-05,
+        5.120784044265747e-05
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-fresh-binary-edits",
+      "variant": "bzip2-9",
+      "compressed_bytes": 3120,
+      "encode_seconds": 0.014075374929234385,
+      "decode_seconds": 0.001541749807074666,
+      "encode_samples": [
+        0.013889000052586198,
+        0.014075374929234385,
+        0.014106916030868888
+      ],
+      "decode_samples": [
+        0.0015602500643581152,
+        0.001541749807074666,
+        0.001527500106021762
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-fresh-binary-edits",
+      "variant": "lzma-6",
+      "compressed_bytes": 1832,
+      "encode_seconds": 0.010609375080093741,
+      "decode_seconds": 0.00042758299969136715,
+      "encode_samples": [
+        0.010843750089406967,
+        0.010609375080093741,
+        0.010561417089775205
+      ],
+      "decode_samples": [
+        0.00040254113264381886,
+        0.0004695409443229437,
+        0.00042758299969136715
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-phase-change",
+      "variant": "zlib-6",
+      "compressed_bytes": 22460,
+      "encode_seconds": 0.000945208128541708,
+      "decode_seconds": 0.000155207933858037,
+      "encode_samples": [
+        0.0009764169808477163,
+        0.000945208128541708,
+        0.000904375221580267
+      ],
+      "decode_samples": [
+        0.00016241706907749176,
+        0.000155207933858037,
+        0.00015287497080862522
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-phase-change",
+      "variant": "bzip2-9",
+      "compressed_bytes": 23683,
+      "encode_seconds": 0.015621500089764595,
+      "decode_seconds": 0.0025371669325977564,
+      "encode_samples": [
+        0.014782707905396819,
+        0.015621500089764595,
+        0.015939833829179406
+      ],
+      "decode_samples": [
+        0.0023732499685138464,
+        0.0025371669325977564,
+        0.0026463749818503857
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-phase-change",
+      "variant": "lzma-6",
+      "compressed_bytes": 22528,
+      "encode_seconds": 0.009502375032752752,
+      "decode_seconds": 0.001546249957755208,
+      "encode_samples": [
+        0.009540041908621788,
+        0.008676291909068823,
+        0.009502375032752752
+      ],
+      "decode_samples": [
+        0.0015484171453863382,
+        0.001546249957755208,
+        0.0015462080482393503
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-tiny-period-indels",
+      "variant": "zlib-6",
+      "compressed_bytes": 313,
+      "encode_seconds": 0.0004923341330140829,
+      "decode_seconds": 4.966696724295616e-05,
+      "encode_samples": [
+        0.0004923341330140829,
+        0.0005037500523030758,
+        0.00046333298087120056
+      ],
+      "decode_samples": [
+        4.966696724295616e-05,
+        5.41249755769968e-05,
+        4.737498238682747e-05
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-tiny-period-indels",
+      "variant": "bzip2-9",
+      "compressed_bytes": 54,
+      "encode_seconds": 0.022177667124196887,
+      "decode_seconds": 0.0007998750079423189,
+      "encode_samples": [
+        0.022177667124196887,
+        0.022307791048660874,
+        0.021052999887615442
+      ],
+      "decode_samples": [
+        0.0005279169417917728,
+        0.0007998750079423189,
+        0.0008015839848667383
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-tiny-period-indels",
+      "variant": "lzma-6",
+      "compressed_bytes": 156,
+      "encode_seconds": 0.0048712079878896475,
+      "decode_seconds": 0.0002345831599086523,
+      "encode_samples": [
+        0.004871750017628074,
+        0.0048712079878896475,
+        0.004732250003144145
+      ],
+      "decode_samples": [
+        0.00023341691121459007,
+        0.0002345831599086523,
+        0.00023862486705183983
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-already-compressed",
+      "variant": "zlib-6",
+      "compressed_bytes": 65588,
+      "encode_seconds": 0.0027057919651269913,
+      "decode_seconds": 3.529200330376625e-05,
+      "encode_samples": [
+        0.0025374998804181814,
+        0.0027057919651269913,
+        0.002737833885475993
+      ],
+      "decode_samples": [
+        3.529200330376625e-05,
+        4.38750721514225e-05,
+        2.6208115741610527e-05
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-already-compressed",
+      "variant": "bzip2-9",
+      "compressed_bytes": 66198,
+      "encode_seconds": 0.01338112517260015,
+      "decode_seconds": 0.005412332946434617,
+      "encode_samples": [
+        0.013315832940861583,
+        0.01338112517260015,
+        0.013965666061267257
+      ],
+      "decode_samples": [
+        0.005469874944537878,
+        0.005412332946434617,
+        0.004831209080293775
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-already-compressed",
+      "variant": "lzma-6",
+      "compressed_bytes": 65628,
+      "encode_seconds": 0.02236679196357727,
+      "decode_seconds": 0.0001707079354673624,
+      "encode_samples": [
+        0.02254029200412333,
+        0.02236679196357727,
+        0.020398832857608795
+      ],
+      "decode_samples": [
+        0.00016549997963011265,
+        0.0001707079354673624,
+        0.00017175008542835712
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-all-bytes",
+      "variant": "zlib-6",
+      "compressed_bytes": 585,
+      "encode_seconds": 0.00046350015327334404,
+      "decode_seconds": 3.558420576155186e-05,
+      "encode_samples": [
+        0.0004781670868396759,
+        0.00046350015327334404,
+        0.0004490420687943697
+      ],
+      "decode_samples": [
+        4.258309490978718e-05,
+        3.558420576155186e-05,
+        3.0499882996082306e-05
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-all-bytes",
+      "variant": "bzip2-9",
+      "compressed_bytes": 788,
+      "encode_seconds": 0.01701224991120398,
+      "decode_seconds": 0.0008863329421728849,
+      "encode_samples": [
+        0.01701224991120398,
+        0.01746949995867908,
+        0.016654625069350004
+      ],
+      "decode_samples": [
+        0.0009411671198904514,
+        0.0008863329421728849,
+        0.0008267499506473541
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-all-bytes",
+      "variant": "lzma-6",
+      "compressed_bytes": 372,
+      "encode_seconds": 0.0020295840222388506,
+      "decode_seconds": 0.0002986670006066561,
+      "encode_samples": [
+        0.0020146670285612345,
+        0.0020295840222388506,
+        0.002182167023420334
+      ],
+      "decode_samples": [
+        0.00032045808620750904,
+        0.0002986670006066561,
+        0.00023995782248675823
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-json-records",
+      "variant": "zlib-6",
+      "compressed_bytes": 5300,
+      "encode_seconds": 0.0007865000516176224,
+      "decode_seconds": 6.612483412027359e-05,
+      "encode_samples": [
+        0.0008020000532269478,
+        0.0007865000516176224,
+        0.0007568751461803913
+      ],
+      "decode_samples": [
+        7.124990224838257e-05,
+        6.612483412027359e-05,
+        6.116717122495174e-05
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-json-records",
+      "variant": "bzip2-9",
+      "compressed_bytes": 3842,
+      "encode_seconds": 0.008101084036752582,
+      "decode_seconds": 0.0012163331266492605,
+      "encode_samples": [
+        0.008276500040665269,
+        0.008101084036752582,
+        0.007944791112095118
+      ],
+      "decode_samples": [
+        0.001224125036969781,
+        0.0008724580984562635,
+        0.0012163331266492605
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "witness-json-records",
+      "variant": "lzma-6",
+      "compressed_bytes": 3756,
+      "encode_seconds": 0.037924249889329076,
+      "decode_seconds": 0.000838874839246273,
+      "encode_samples": [
+        0.037924249889329076,
+        0.0384224159643054,
+        0.03751358389854431
+      ],
+      "decode_samples": [
+        0.0008377910126000643,
+        0.000838874839246273,
+        0.0008422918617725372
+      ],
+      "roundtrip": true
+    }
+  ]
+}

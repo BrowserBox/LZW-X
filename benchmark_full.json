@@ -1,0 +1,1229 @@
+{
+  "environment": {
+    "python": "3.14.4",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "baseline": "ca1b192a367397ca54fada3f9b4ad1b37b55ce97",
+    "dictionary_size": 16384,
+    "candidates": 16,
+    "repeats": 1,
+    "seed": 42,
+    "zlib": "1.2.12",
+    "command": [
+      "benchmarks.py",
+      "--full",
+      "--real-only",
+      "--repeats",
+      "1",
+      "--output",
+      "benchmark_full.json",
+      "--markdown",
+      "BENCHMARK_FULL.md"
+    ],
+    "source_sha256": {
+      "arch.py": "e8696c06148a096d4b19cab11dc89a9fc9ef5fbf18e9b66ba19d19fea37ebd00",
+      "matching.py": "eef2046300539effcc841e4e95c6cfd5d4a951479ae874f5663bdae361c0ded1",
+      "fuzzy_lzw.py": "99f7404b157c5aee094e3ec15503abffc8c9d51b64eb2794f90cb9e3522739d5",
+      "lz77x.py": "6fad2b68c13eb028473cdc341d34881559642f9cfa8f99aaccf0a90cd66ce239",
+      "wire.py": "40bc923e7d7edb6f7457c0da5de87ce93874a0f97490947375f159e26692f3b3",
+      "benchmarks.py": "69d76b5b90b342b8e64c11921766200c9fbb27724ad66dc704b8c7e0a21f7e67"
+    }
+  },
+  "datasets": [
+    {
+      "name": "karamazov.txt",
+      "input_bytes": 2042003,
+      "sha256": "6844a6965cf2270880eea8f995b88a25a1331e055cddb96456d89d8438582c3e",
+      "results": [
+        {
+          "variant": "original-lzw",
+          "compressed_bytes": 938823,
+          "ratio": 0.45975593571605916,
+          "compression_seconds": 3.305186041863635,
+          "decompression_seconds": 3.549118416151032,
+          "roundtrip": true,
+          "model_bytes": 122744,
+          "payload_bytes": 816033,
+          "framing_bytes": 46,
+          "edited_phrases": 0,
+          "compression_seconds_samples": [
+            3.305186041863635
+          ],
+          "decompression_seconds_samples": [
+            3.549118416151032
+          ]
+        },
+        {
+          "variant": "original-lzwx",
+          "compressed_bytes": 932908,
+          "ratio": 0.4568592700402497,
+          "compression_seconds": 24.809024499962106,
+          "decompression_seconds": 4.13164983317256,
+          "roundtrip": true,
+          "model_bytes": 122744,
+          "payload_bytes": 810098,
+          "framing_bytes": 66,
+          "edited_phrases": 0,
+          "compression_seconds_samples": [
+            24.809024499962106
+          ],
+          "decompression_seconds_samples": [
+            4.13164983317256
+          ]
+        },
+        {
+          "variant": "compact-lzw",
+          "compressed_bytes": 847467,
+          "ratio": 0.41501750976859486,
+          "compression_seconds": 3.6172484590206295,
+          "decompression_seconds": 3.2760367079172283,
+          "roundtrip": true,
+          "phrases": 511393,
+          "edited_phrases": 0,
+          "edited_bytes": 0,
+          "streams": [
+            {
+              "symbols": 511393,
+              "mode": 2,
+              "model_bytes": 31411,
+              "payload_bytes": 816033,
+              "framing_bytes": 7
+            }
+          ],
+          "model_bytes": 31411,
+          "payload_bytes": 816033,
+          "framing_bytes": 23,
+          "compression_seconds_samples": [
+            3.6172484590206295
+          ],
+          "decompression_seconds_samples": [
+            3.2760367079172283
+          ]
+        },
+        {
+          "variant": "lzwx-exact",
+          "compressed_bytes": 841554,
+          "ratio": 0.4121218235232759,
+          "compression_seconds": 4.317894583102316,
+          "decompression_seconds": 3.670875292038545,
+          "roundtrip": true,
+          "phrases": 507475,
+          "edited_phrases": 0,
+          "edited_bytes": 0,
+          "candidates": 0,
+          "alignments": 0,
+          "traceback_alignments": 0,
+          "cost_pruned": 0,
+          "operations": {},
+          "estimated_saved_bits": 0.0,
+          "streams": [
+            {
+              "symbols": 507475,
+              "mode": 2,
+              "model_bytes": 31419,
+              "payload_bytes": 810097,
+              "framing_bytes": 7
+            },
+            {
+              "symbols": 507475,
+              "mode": 0,
+              "model_bytes": 0,
+              "payload_bytes": 1,
+              "framing_bytes": 5
+            },
+            {
+              "symbols": 0,
+              "mode": 0,
+              "model_bytes": 0,
+              "payload_bytes": 0,
+              "framing_bytes": 3
+            },
+            {
+              "symbols": 0,
+              "mode": 0,
+              "model_bytes": 0,
+              "payload_bytes": 0,
+              "framing_bytes": 3
+            },
+            {
+              "symbols": 0,
+              "mode": 0,
+              "model_bytes": 0,
+              "payload_bytes": 0,
+              "framing_bytes": 3
+            }
+          ],
+          "model_bytes": 31419,
+          "payload_bytes": 810098,
+          "framing_bytes": 37,
+          "compression_seconds_samples": [
+            4.317894583102316
+          ],
+          "decompression_seconds_samples": [
+            3.670875292038545
+          ]
+        },
+        {
+          "variant": "lzwx-fuzzy",
+          "compressed_bytes": 845727,
+          "ratio": 0.41416540524181406,
+          "compression_seconds": 129.54154008300975,
+          "decompression_seconds": 3.39997454197146,
+          "roundtrip": true,
+          "phrases": 475456,
+          "edited_phrases": 27775,
+          "edited_bytes": 213898,
+          "candidates": 6588907,
+          "alignments": 6340686,
+          "traceback_alignments": 453331,
+          "cost_pruned": 248221,
+          "operations": {
+            "2": 22794,
+            "3": 8680,
+            "1": 7338,
+            "4": 159
+          },
+          "estimated_saved_bits": 197511.76654714564,
+          "streams": [
+            {
+              "symbols": 475456,
+              "mode": 2,
+              "model_bytes": 30977,
+              "payload_bytes": 756452,
+              "framing_bytes": 7
+            },
+            {
+              "symbols": 475456,
+              "mode": 2,
+              "model_bytes": 12,
+              "payload_bytes": 22463,
+              "framing_bytes": 7
+            },
+            {
+              "symbols": 38971,
+              "mode": 2,
+              "model_bytes": 14,
+              "payload_bytes": 6923,
+              "framing_bytes": 6
+            },
+            {
+              "symbols": 38971,
+              "mode": 2,
+              "model_bytes": 55,
+              "payload_bytes": 10845,
+              "framing_bytes": 6
+            },
+            {
+              "symbols": 30132,
+              "mode": 2,
+              "model_bytes": 187,
+              "payload_bytes": 17750,
+              "framing_bytes": 7
+            }
+          ],
+          "model_bytes": 31245,
+          "payload_bytes": 814433,
+          "framing_bytes": 49,
+          "compression_seconds_samples": [
+            129.54154008300975
+          ],
+          "decompression_seconds_samples": [
+            3.39997454197146
+          ]
+        },
+        {
+          "variant": "lz77-exact",
+          "compressed_bytes": 816759,
+          "ratio": 0.3999793340166493,
+          "compression_seconds": 15.437730957986787,
+          "decompression_seconds": 3.480714041972533,
+          "roundtrip": true,
+          "phrases": 555810,
+          "edited_phrases": 0,
+          "edited_bytes": 0,
+          "candidates": 0,
+          "alignments": 0,
+          "operations": {},
+          "estimated_saved_bits": 0.0,
+          "streams": [
+            {
+              "symbols": 350672,
+              "mode": 2,
+              "model_bytes": 9,
+              "payload_bytes": 35867,
+              "framing_bytes": 7
+            },
+            {
+              "symbols": 89225,
+              "mode": 2,
+              "model_bytes": 94,
+              "payload_bytes": 32506,
+              "framing_bytes": 7
+            },
+            {
+              "symbols": 294363,
+              "mode": 2,
+              "model_bytes": 297,
+              "payload_bytes": 176452,
+              "framing_bytes": 7
+            },
+            {
+              "symbols": 261447,
+              "mode": 2,
+              "model_bytes": 32865,
+              "payload_bytes": 438715,
+              "framing_bytes": 7
+            },
+            {
+              "symbols": 261447,
+              "mode": 2,
+              "model_bytes": 132,
+              "payload_bytes": 99756,
+              "framing_bytes": 7
+            },
+            {
+              "symbols": 261447,
+              "mode": 0,
+              "model_bytes": 0,
+              "payload_bytes": 1,
+              "framing_bytes": 5
+            },
+            {
+              "symbols": 0,
+              "mode": 0,
+              "model_bytes": 0,
+              "payload_bytes": 0,
+              "framing_bytes": 3
+            },
+            {
+              "symbols": 0,
+              "mode": 0,
+              "model_bytes": 0,
+              "payload_bytes": 0,
+              "framing_bytes": 3
+            },
+            {
+              "symbols": 0,
+              "mode": 0,
+              "model_bytes": 0,
+              "payload_bytes": 0,
+              "framing_bytes": 3
+            }
+          ],
+          "model_bytes": 33397,
+          "payload_bytes": 783297,
+          "framing_bytes": 65,
+          "compression_seconds_samples": [
+            15.437730957986787
+          ],
+          "decompression_seconds_samples": [
+            3.480714041972533
+          ]
+        },
+        {
+          "variant": "lz77-fuzzy",
+          "compressed_bytes": 816795,
+          "ratio": 0.3999969637654793,
+          "compression_seconds": 40.061069667106494,
+          "decompression_seconds": 3.3042418339755386,
+          "roundtrip": true,
+          "phrases": 555771,
+          "edited_phrases": 16,
+          "edited_bytes": 593,
+          "candidates": 3343156,
+          "alignments": 3343112,
+          "operations": {
+            "2": 7,
+            "1": 15,
+            "3": 7
+          },
+          "estimated_saved_bits": 62.99825589676618,
+          "streams": [
+            {
+              "symbols": 350641,
+              "mode": 2,
+              "model_bytes": 9,
+              "payload_bytes": 35865,
+              "framing_bytes": 7
+            },
+            {
+              "symbols": 89222,
+              "mode": 2,
+              "model_bytes": 94,
+              "payload_bytes": 32505,
+              "framing_bytes": 7
+            },
+            {
+              "symbols": 294352,
+              "mode": 2,
+              "model_bytes": 297,
+              "payload_bytes": 176443,
+              "framing_bytes": 7
+            },
+            {
+              "symbols": 261419,
+              "mode": 2,
+              "model_bytes": 32865,
+              "payload_bytes": 438668,
+              "framing_bytes": 7
+            },
+            {
+              "symbols": 261419,
+              "mode": 2,
+              "model_bytes": 138,
+              "payload_bytes": 99754,
+              "framing_bytes": 7
+            },
+            {
+              "symbols": 261419,
+              "mode": 2,
+              "model_bytes": 9,
+              "payload_bytes": 33,
+              "framing_bytes": 5
+            },
+            {
+              "symbols": 29,
+              "mode": 3,
+              "model_bytes": 0,
+              "payload_bytes": 9,
+              "framing_bytes": 3
+            },
+            {
+              "symbols": 29,
+              "mode": 3,
+              "model_bytes": 0,
+              "payload_bytes": 20,
+              "framing_bytes": 3
+            },
+            {
+              "symbols": 22,
+              "mode": 3,
+              "model_bytes": 0,
+              "payload_bytes": 21,
+              "framing_bytes": 3
+            }
+          ],
+          "model_bytes": 33412,
+          "payload_bytes": 783318,
+          "framing_bytes": 65,
+          "compression_seconds_samples": [
+            40.061069667106494
+          ],
+          "decompression_seconds_samples": [
+            3.3042418339755386
+          ]
+        },
+        {
+          "variant": "zlib-6",
+          "compressed_bytes": 746203,
+          "ratio": 0.36542698517093264,
+          "compression_seconds": 0.09742570901289582,
+          "decompression_seconds": 0.002732166787609458,
+          "roundtrip": true,
+          "compression_seconds_samples": [
+            0.09742570901289582
+          ],
+          "decompression_seconds_samples": [
+            0.002732166787609458
+          ]
+        }
+      ]
+    },
+    {
+      "name": "megavirus.fasta.txt",
+      "input_bytes": 1277237,
+      "sha256": "e5bca627165574fb2c9dc9ca2477aa2134f923072b1551a3ab22f8c401da2d80",
+      "results": [
+        {
+          "variant": "original-lzw",
+          "compressed_bytes": 440135,
+          "ratio": 0.3445993186855689,
+          "compression_seconds": 1.086032290942967,
+          "decompression_seconds": 1.1045495411381125,
+          "roundtrip": true,
+          "model_bytes": 124400,
+          "payload_bytes": 315689,
+          "framing_bytes": 46,
+          "edited_phrases": 0,
+          "compression_seconds_samples": [
+            1.086032290942967
+          ],
+          "decompression_seconds_samples": [
+            1.1045495411381125
+          ]
+        },
+        {
+          "variant": "original-lzwx",
+          "compressed_bytes": 440289,
+          "ratio": 0.34471989145319154,
+          "compression_seconds": 17.554772458039224,
+          "decompression_seconds": 1.1467866669408977,
+          "roundtrip": true,
+          "model_bytes": 124648,
+          "payload_bytes": 315575,
+          "framing_bytes": 66,
+          "edited_phrases": 0,
+          "compression_seconds_samples": [
+            17.554772458039224
+          ],
+          "decompression_seconds_samples": [
+            1.1467866669408977
+          ]
+        },
+        {
+          "variant": "compact-lzw",
+          "compressed_bytes": 328611,
+          "ratio": 0.2572827126054131,
+          "compression_seconds": 1.1124651250429451,
+          "decompression_seconds": 0.0701470838394016,
+          "roundtrip": true,
+          "phrases": 187764,
+          "edited_phrases": 0,
+          "edited_bytes": 0,
+          "streams": [
+            {
+              "symbols": 187764,
+              "mode": 3,
+              "model_bytes": 0,
+              "payload_bytes": 328588,
+              "framing_bytes": 7
+            }
+          ],
+          "model_bytes": 0,
+          "payload_bytes": 328588,
+          "framing_bytes": 23,
+          "compression_seconds_samples": [
+            1.1124651250429451
+          ],
+          "decompression_seconds_samples": [
+            0.0701470838394016
+          ]
+        },
+        {
+          "variant": "lzwx-exact",
+          "compressed_bytes": 328367,
+          "ratio": 0.2570916752333357,
+          "compression_seconds": 1.2989931660704315,
+          "decompression_seconds": 0.16697641694918275,
+          "roundtrip": true,
+          "phrases": 187616,
+          "edited_phrases": 0,
+          "edited_bytes": 0,
+          "candidates": 0,
+          "alignments": 0,
+          "traceback_alignments": 0,
+          "cost_pruned": 0,
+          "operations": {},
+          "estimated_saved_bits": 0.0,
+          "streams": [
+            {
+              "symbols": 187616,
+              "mode": 3,
+              "model_bytes": 0,
+              "payload_bytes": 328329,
+              "framing_bytes": 7
+            },
+            {
+              "symbols": 187616,
+              "mode": 0,
+              "model_bytes": 0,
+              "payload_bytes": 1,
+              "framing_bytes": 5
+            },
+            {
+              "symbols": 0,
+              "mode": 0,
+              "model_bytes": 0,
+              "payload_bytes": 0,
+              "framing_bytes": 3
+            },
+            {
+              "symbols": 0,
+              "mode": 0,
+              "model_bytes": 0,
+              "payload_bytes": 0,
+              "framing_bytes": 3
+            },
+            {
+              "symbols": 0,
+              "mode": 0,
+              "model_bytes": 0,
+              "payload_bytes": 0,
+              "framing_bytes": 3
+            }
+          ],
+          "model_bytes": 0,
+          "payload_bytes": 328330,
+          "framing_bytes": 37,
+          "compression_seconds_samples": [
+            1.2989931660704315
+          ],
+          "decompression_seconds_samples": [
+            0.16697641694918275
+          ]
+        },
+        {
+          "variant": "lzwx-fuzzy",
+          "compressed_bytes": 328757,
+          "ratio": 0.25739702185263974,
+          "compression_seconds": 33.13123391591944,
+          "decompression_seconds": 0.26961816707625985,
+          "roundtrip": true,
+          "phrases": 187832,
+          "edited_phrases": 1,
+          "edited_bytes": 7,
+          "candidates": 2997347,
+          "alignments": 365386,
+          "traceback_alignments": 3958,
+          "cost_pruned": 2631961,
+          "operations": {
+            "2": 1
+          },
+          "estimated_saved_bits": 3.2783244916021985,
+          "streams": [
+            {
+              "symbols": 187832,
+              "mode": 3,
+              "model_bytes": 0,
+              "payload_bytes": 328707,
+              "framing_bytes": 7
+            },
+            {
+              "symbols": 187832,
+              "mode": 2,
+              "model_bytes": 7,
+              "payload_bytes": 3,
+              "framing_bytes": 5
+            },
+            {
+              "symbols": 1,
+              "mode": 0,
+              "model_bytes": 0,
+              "payload_bytes": 1,
+              "framing_bytes": 3
+            },
+            {
+              "symbols": 1,
+              "mode": 0,
+              "model_bytes": 0,
+              "payload_bytes": 1,
+              "framing_bytes": 3
+            },
+            {
+              "symbols": 1,
+              "mode": 0,
+              "model_bytes": 0,
+              "payload_bytes": 1,
+              "framing_bytes": 3
+            }
+          ],
+          "model_bytes": 7,
+          "payload_bytes": 328713,
+          "framing_bytes": 37,
+          "compression_seconds_samples": [
+            33.13123391591944
+          ],
+          "decompression_seconds_samples": [
+            0.26961816707625985
+          ]
+        },
+        {
+          "variant": "lz77-exact",
+          "compressed_bytes": 314865,
+          "ratio": 0.24652041868502086,
+          "compression_seconds": 42.69788966700435,
+          "decompression_seconds": 1.578991541871801,
+          "roundtrip": true,
+          "phrases": 1092284,
+          "edited_phrases": 0,
+          "edited_bytes": 0,
+          "candidates": 0,
+          "alignments": 0,
+          "operations": {},
+          "estimated_saved_bits": 0.0,
+          "streams": [
+            {
+              "symbols": 36957,
+              "mode": 2,
+              "model_bytes": 9,
+              "payload_bytes": 4612,
+              "framing_bytes": 6
+            },
+            {
+              "symbols": 17581,
+              "mode": 2,
+              "model_bytes": 917,
+              "payload_bytes": 15929,
+              "framing_bytes": 7
+            },
+            {
+              "symbols": 1072908,
+              "mode": 2,
+              "model_bytes": 76,
+              "payload_bytes": 254481,
+              "framing_bytes": 7
+            },
+            {
+              "symbols": 19376,
+              "mode": 1,
+              "model_bytes": 0,
+              "payload_bytes": 29268,
+              "framing_bytes": 7
+            },
+            {
+              "symbols": 19376,
+              "mode": 2,
+              "model_bytes": 132,
+              "payload_bytes": 9377,
+              "framing_bytes": 6
+            },
+            {
+              "symbols": 19376,
+              "mode": 0,
+              "model_bytes": 0,
+              "payload_bytes": 1,
+              "framing_bytes": 5
+            },
+            {
+              "symbols": 0,
+              "mode": 0,
+              "model_bytes": 0,
+              "payload_bytes": 0,
+              "framing_bytes": 3
+            },
+            {
+              "symbols": 0,
+              "mode": 0,
+              "model_bytes": 0,
+              "payload_bytes": 0,
+              "framing_bytes": 3
+            },
+            {
+              "symbols": 0,
+              "mode": 0,
+              "model_bytes": 0,
+              "payload_bytes": 0,
+              "framing_bytes": 3
+            }
+          ],
+          "model_bytes": 1134,
+          "payload_bytes": 313668,
+          "framing_bytes": 63,
+          "compression_seconds_samples": [
+            42.69788966700435
+          ],
+          "decompression_seconds_samples": [
+            1.578991541871801
+          ]
+        },
+        {
+          "variant": "lz77-fuzzy",
+          "compressed_bytes": 314706,
+          "ratio": 0.24639593121715078,
+          "compression_seconds": 146.74108179099858,
+          "decompression_seconds": 1.5414264590945095,
+          "roundtrip": true,
+          "phrases": 1091173,
+          "edited_phrases": 171,
+          "edited_bytes": 8719,
+          "candidates": 14601593,
+          "alignments": 14600151,
+          "operations": {
+            "2": 85,
+            "3": 74,
+            "1": 155,
+            "4": 12
+          },
+          "estimated_saved_bits": 828.0605067631417,
+          "streams": [
+            {
+              "symbols": 36587,
+              "mode": 3,
+              "model_bytes": 0,
+              "payload_bytes": 4575,
+              "framing_bytes": 6
+            },
+            {
+              "symbols": 17469,
+              "mode": 2,
+              "model_bytes": 920,
+              "payload_bytes": 15857,
+              "framing_bytes": 7
+            },
+            {
+              "symbols": 1072055,
+              "mode": 2,
+              "model_bytes": 76,
+              "payload_bytes": 254249,
+              "framing_bytes": 7
+            },
+            {
+              "symbols": 19118,
+              "mode": 1,
+              "model_bytes": 0,
+              "payload_bytes": 28829,
+              "framing_bytes": 7
+            },
+            {
+              "symbols": 19118,
+              "mode": 2,
+              "model_bytes": 183,
+              "payload_bytes": 9308,
+              "framing_bytes": 6
+            },
+            {
+              "symbols": 19118,
+              "mode": 2,
+              "model_bytes": 10,
+              "payload_bytes": 186,
+              "framing_bytes": 6
+            },
+            {
+              "symbols": 326,
+              "mode": 2,
+              "model_bytes": 10,
+              "payload_bytes": 69,
+              "framing_bytes": 4
+            },
+            {
+              "symbols": 326,
+              "mode": 3,
+              "model_bytes": 0,
+              "payload_bytes": 287,
+              "framing_bytes": 5
+            },
+            {
+              "symbols": 240,
+              "mode": 2,
+              "model_bytes": 11,
+              "payload_bytes": 68,
+              "framing_bytes": 4
+            }
+          ],
+          "model_bytes": 1210,
+          "payload_bytes": 313428,
+          "framing_bytes": 68,
+          "compression_seconds_samples": [
+            146.74108179099858
+          ],
+          "decompression_seconds_samples": [
+            1.5414264590945095
+          ]
+        },
+        {
+          "variant": "zlib-6",
+          "compressed_bytes": 367008,
+          "ratio": 0.28734526168596747,
+          "compression_seconds": 0.21937616704963148,
+          "decompression_seconds": 0.0014635000843554735,
+          "roundtrip": true,
+          "compression_seconds_samples": [
+            0.21937616704963148
+          ],
+          "decompression_seconds_samples": [
+            0.0014635000843554735
+          ]
+        }
+      ]
+    },
+    {
+      "name": "std_image.h",
+      "input_bytes": 283010,
+      "sha256": "594c2fe35d49488b4382dbfaec8f98366defca819d916ac95becf3e75f4200b3",
+      "results": [
+        {
+          "variant": "original-lzw",
+          "compressed_bytes": 203138,
+          "ratio": 0.7177767570050528,
+          "compression_seconds": 0.34034437499940395,
+          "decompression_seconds": 0.3662536251358688,
+          "roundtrip": true,
+          "model_bytes": 90800,
+          "payload_bytes": 112292,
+          "framing_bytes": 46,
+          "edited_phrases": 0,
+          "compression_seconds_samples": [
+            0.34034437499940395
+          ],
+          "decompression_seconds_samples": [
+            0.3662536251358688
+          ]
+        },
+        {
+          "variant": "original-lzwx",
+          "compressed_bytes": 203372,
+          "ratio": 0.7186035829122646,
+          "compression_seconds": 2.7881397921591997,
+          "decompression_seconds": 0.4232496661134064,
+          "roundtrip": true,
+          "model_bytes": 90920,
+          "payload_bytes": 112386,
+          "framing_bytes": 66,
+          "edited_phrases": 0,
+          "compression_seconds_samples": [
+            2.7881397921591997
+          ],
+          "decompression_seconds_samples": [
+            0.4232496661134064
+          ]
+        },
+        {
+          "variant": "compact-lzw",
+          "compressed_bytes": 133173,
+          "ratio": 0.4705593441927847,
+          "compression_seconds": 0.3809039171319455,
+          "decompression_seconds": 0.0293994159437716,
+          "roundtrip": true,
+          "phrases": 76085,
+          "edited_phrases": 0,
+          "edited_bytes": 0,
+          "streams": [
+            {
+              "symbols": 76085,
+              "mode": 3,
+              "model_bytes": 0,
+              "payload_bytes": 133150,
+              "framing_bytes": 7
+            }
+          ],
+          "model_bytes": 0,
+          "payload_bytes": 133150,
+          "framing_bytes": 23,
+          "compression_seconds_samples": [
+            0.3809039171319455
+          ],
+          "decompression_seconds_samples": [
+            0.0293994159437716
+          ]
+        },
+        {
+          "variant": "lzwx-exact",
+          "compressed_bytes": 133524,
+          "ratio": 0.47179958305360237,
+          "compression_seconds": 0.4603179588448256,
+          "decompression_seconds": 0.07096170797012746,
+          "roundtrip": true,
+          "phrases": 76277,
+          "edited_phrases": 0,
+          "edited_bytes": 0,
+          "candidates": 0,
+          "alignments": 0,
+          "traceback_alignments": 0,
+          "cost_pruned": 0,
+          "operations": {},
+          "estimated_saved_bits": 0.0,
+          "streams": [
+            {
+              "symbols": 76277,
+              "mode": 3,
+              "model_bytes": 0,
+              "payload_bytes": 133486,
+              "framing_bytes": 7
+            },
+            {
+              "symbols": 76277,
+              "mode": 0,
+              "model_bytes": 0,
+              "payload_bytes": 1,
+              "framing_bytes": 5
+            },
+            {
+              "symbols": 0,
+              "mode": 0,
+              "model_bytes": 0,
+              "payload_bytes": 0,
+              "framing_bytes": 3
+            },
+            {
+              "symbols": 0,
+              "mode": 0,
+              "model_bytes": 0,
+              "payload_bytes": 0,
+              "framing_bytes": 3
+            },
+            {
+              "symbols": 0,
+              "mode": 0,
+              "model_bytes": 0,
+              "payload_bytes": 0,
+              "framing_bytes": 3
+            }
+          ],
+          "model_bytes": 0,
+          "payload_bytes": 133487,
+          "framing_bytes": 37,
+          "compression_seconds_samples": [
+            0.4603179588448256
+          ],
+          "decompression_seconds_samples": [
+            0.07096170797012746
+          ]
+        },
+        {
+          "variant": "lzwx-fuzzy",
+          "compressed_bytes": 128631,
+          "ratio": 0.45451044132716156,
+          "compression_seconds": 15.544618875021115,
+          "decompression_seconds": 0.13659725012257695,
+          "roundtrip": true,
+          "phrases": 68368,
+          "edited_phrases": 3960,
+          "edited_bytes": 38980,
+          "candidates": 771008,
+          "alignments": 740301,
+          "traceback_alignments": 51934,
+          "cost_pruned": 30707,
+          "operations": {
+            "2": 3527,
+            "1": 907,
+            "3": 1213,
+            "4": 9
+          },
+          "estimated_saved_bits": 43449.50936534033,
+          "streams": [
+            {
+              "symbols": 68368,
+              "mode": 3,
+              "model_bytes": 0,
+              "payload_bytes": 119645,
+              "framing_bytes": 7
+            },
+            {
+              "symbols": 68368,
+              "mode": 2,
+              "model_bytes": 11,
+              "payload_bytes": 3216,
+              "framing_bytes": 6
+            },
+            {
+              "symbols": 5656,
+              "mode": 2,
+              "model_bytes": 12,
+              "payload_bytes": 948,
+              "framing_bytes": 5
+            },
+            {
+              "symbols": 5656,
+              "mode": 2,
+              "model_bytes": 69,
+              "payload_bytes": 1596,
+              "framing_bytes": 5
+            },
+            {
+              "symbols": 4434,
+              "mode": 2,
+              "model_bytes": 177,
+              "payload_bytes": 2913,
+              "framing_bytes": 5
+            }
+          ],
+          "model_bytes": 269,
+          "payload_bytes": 128318,
+          "framing_bytes": 44,
+          "compression_seconds_samples": [
+            15.544618875021115
+          ],
+          "decompression_seconds_samples": [
+            0.13659725012257695
+          ]
+        },
+        {
+          "variant": "lz77-exact",
+          "compressed_bytes": 77994,
+          "ratio": 0.2755874350729656,
+          "compression_seconds": 2.505896915914491,
+          "decompression_seconds": 0.19469345803372562,
+          "roundtrip": true,
+          "phrases": 52989,
+          "edited_phrases": 0,
+          "edited_bytes": 0,
+          "candidates": 0,
+          "alignments": 0,
+          "operations": {},
+          "estimated_saved_bits": 0.0,
+          "streams": [
+            {
+              "symbols": 29109,
+              "mode": 2,
+              "model_bytes": 8,
+              "payload_bytes": 3036,
+              "framing_bytes": 6
+            },
+            {
+              "symbols": 7714,
+              "mode": 2,
+              "model_bytes": 105,
+              "payload_bytes": 3138,
+              "framing_bytes": 5
+            },
+            {
+              "symbols": 31594,
+              "mode": 2,
+              "model_bytes": 247,
+              "payload_bytes": 22041,
+              "framing_bytes": 7
+            },
+            {
+              "symbols": 21395,
+              "mode": 3,
+              "model_bytes": 0,
+              "payload_bytes": 37443,
+              "framing_bytes": 7
+            },
+            {
+              "symbols": 21395,
+              "mode": 2,
+              "model_bytes": 338,
+              "payload_bytes": 11576,
+              "framing_bytes": 6
+            },
+            {
+              "symbols": 21395,
+              "mode": 0,
+              "model_bytes": 0,
+              "payload_bytes": 1,
+              "framing_bytes": 5
+            },
+            {
+              "symbols": 0,
+              "mode": 0,
+              "model_bytes": 0,
+              "payload_bytes": 0,
+              "framing_bytes": 3
+            },
+            {
+              "symbols": 0,
+              "mode": 0,
+              "model_bytes": 0,
+              "payload_bytes": 0,
+              "framing_bytes": 3
+            },
+            {
+              "symbols": 0,
+              "mode": 0,
+              "model_bytes": 0,
+              "payload_bytes": 0,
+              "framing_bytes": 3
+            }
+          ],
+          "model_bytes": 698,
+          "payload_bytes": 77235,
+          "framing_bytes": 61,
+          "compression_seconds_samples": [
+            2.505896915914491
+          ],
+          "decompression_seconds_samples": [
+            0.19469345803372562
+          ]
+        },
+        {
+          "variant": "lz77-fuzzy",
+          "compressed_bytes": 77703,
+          "ratio": 0.2745592028550228,
+          "compression_seconds": 6.622589000035077,
+          "decompression_seconds": 0.19313158304430544,
+          "roundtrip": true,
+          "phrases": 52045,
+          "edited_phrases": 345,
+          "edited_bytes": 22725,
+          "candidates": 555979,
+          "alignments": 555684,
+          "operations": {
+            "2": 176,
+            "1": 354,
+            "3": 52,
+            "4": 2
+          },
+          "estimated_saved_bits": 2763.2780504229386,
+          "streams": [
+            {
+              "symbols": 28290,
+              "mode": 2,
+              "model_bytes": 8,
+              "payload_bytes": 2959,
+              "framing_bytes": 6
+            },
+            {
+              "symbols": 7542,
+              "mode": 2,
+              "model_bytes": 105,
+              "payload_bytes": 3091,
+              "framing_bytes": 5
+            },
+            {
+              "symbols": 31297,
+              "mode": 2,
+              "model_bytes": 247,
+              "payload_bytes": 21801,
+              "framing_bytes": 7
+            },
+            {
+              "symbols": 20748,
+              "mode": 3,
+              "model_bytes": 0,
+              "payload_bytes": 36310,
+              "framing_bytes": 7
+            },
+            {
+              "symbols": 20748,
+              "mode": 2,
+              "model_bytes": 363,
+              "payload_bytes": 11283,
+              "framing_bytes": 6
+            },
+            {
+              "symbols": 20748,
+              "mode": 2,
+              "model_bytes": 10,
+              "payload_bytes": 355,
+              "framing_bytes": 6
+            },
+            {
+              "symbols": 584,
+              "mode": 2,
+              "model_bytes": 11,
+              "payload_bytes": 95,
+              "framing_bytes": 4
+            },
+            {
+              "symbols": 584,
+              "mode": 2,
+              "model_bytes": 162,
+              "payload_bytes": 376,
+              "framing_bytes": 5
+            },
+            {
+              "symbols": 530,
+              "mode": 2,
+              "model_bytes": 129,
+              "payload_bytes": 331,
+              "framing_bytes": 5
+            }
+          ],
+          "model_bytes": 1035,
+          "payload_bytes": 76601,
+          "framing_bytes": 67,
+          "compression_seconds_samples": [
+            6.622589000035077
+          ],
+          "decompression_seconds_samples": [
+            0.19313158304430544
+          ]
+        },
+        {
+          "variant": "zlib-6",
+          "compressed_bytes": 69788,
+          "ratio": 0.24659199321578743,
+          "compression_seconds": 0.006935457931831479,
+          "decompression_seconds": 0.000336499884724617,
+          "roundtrip": true,
+          "compression_seconds_samples": [
+            0.006935457931831479
+          ],
+          "decompression_seconds_samples": [
+            0.000336499884724617
+          ]
+        }
+      ]
+    }
+  ]
+}

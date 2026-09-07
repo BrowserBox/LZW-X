@@ -1,0 +1,169 @@
+{
+  "source_report": "benchmark_full.json",
+  "repeats": 3,
+  "note": "Native practical references; different dictionaries and models, not patch ablations.",
+  "results": [
+    {
+      "dataset": "karamazov.txt",
+      "variant": "zlib-6",
+      "compressed_bytes": 746203,
+      "encode_seconds": 0.2142260828986764,
+      "decode_seconds": 0.006473707966506481,
+      "encode_samples": [
+        0.21075633284635842,
+        0.2142260828986764,
+        0.23183154105208814
+      ],
+      "decode_samples": [
+        0.006473707966506481,
+        0.006635041907429695,
+        0.006003583082929254
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "karamazov.txt",
+      "variant": "bzip2-9",
+      "compressed_bytes": 539571,
+      "encode_seconds": 0.307619292056188,
+      "decode_seconds": 0.308522708946839,
+      "encode_samples": [
+        0.30121512501500547,
+        0.307619292056188,
+        0.31213704217225313
+      ],
+      "decode_samples": [
+        0.308522708946839,
+        0.3079470831435174,
+        0.3185327921528369
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "karamazov.txt",
+      "variant": "lzma-6",
+      "compressed_bytes": 582332,
+      "encode_seconds": 2.4925117078237236,
+      "decode_seconds": 0.05444416590034962,
+      "encode_samples": [
+        2.4925117078237236,
+        2.589360832935199,
+        2.3916387921199203
+      ],
+      "decode_samples": [
+        0.05444416590034962,
+        0.05183412483893335,
+        0.054874541936442256
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "megavirus.fasta.txt",
+      "variant": "zlib-6",
+      "compressed_bytes": 367008,
+      "encode_seconds": 0.43293479084968567,
+      "decode_seconds": 0.0027907080948352814,
+      "encode_samples": [
+        0.42825558385811746,
+        0.43293479084968567,
+        0.43786425003781915
+      ],
+      "decode_samples": [
+        0.0027907080948352814,
+        0.002778333844617009,
+        0.0031852920074015856
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "megavirus.fasta.txt",
+      "variant": "bzip2-9",
+      "compressed_bytes": 345165,
+      "encode_seconds": 0.19043737486936152,
+      "decode_seconds": 0.2086994161363691,
+      "encode_samples": [
+        0.19043737486936152,
+        0.19615116715431213,
+        0.1870856669265777
+      ],
+      "decode_samples": [
+        0.2086994161363691,
+        0.20709095778875053,
+        0.21632112516090274
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "megavirus.fasta.txt",
+      "variant": "lzma-6",
+      "compressed_bytes": 321232,
+      "encode_seconds": 1.9479683749377728,
+      "decode_seconds": 0.03202279191464186,
+      "encode_samples": [
+        1.9479683749377728,
+        1.9575827501248568,
+        1.9447752500418574
+      ],
+      "decode_samples": [
+        0.02964491699822247,
+        0.03263495909050107,
+        0.03202279191464186
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "std_image.h",
+      "variant": "zlib-6",
+      "compressed_bytes": 69788,
+      "encode_seconds": 0.014631416881456971,
+      "decode_seconds": 0.0007258751429617405,
+      "encode_samples": [
+        0.01563408295623958,
+        0.014517416013404727,
+        0.014631416881456971
+      ],
+      "decode_samples": [
+        0.0007745421025902033,
+        0.0007258751429617405,
+        0.0005778330378234386
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "std_image.h",
+      "variant": "bzip2-9",
+      "compressed_bytes": 60359,
+      "encode_seconds": 0.03348933393135667,
+      "decode_seconds": 0.016625666990876198,
+      "encode_samples": [
+        0.03348933393135667,
+        0.033747083973139524,
+        0.031071332981809974
+      ],
+      "decode_samples": [
+        0.01358029106631875,
+        0.016625666990876198,
+        0.01664091693237424
+      ],
+      "roundtrip": true
+    },
+    {
+      "dataset": "std_image.h",
+      "variant": "lzma-6",
+      "compressed_bytes": 59228,
+      "encode_seconds": 0.14282391709275544,
+      "decode_seconds": 0.0067182499915361404,
+      "encode_samples": [
+        0.14282391709275544,
+        0.14175874995999038,
+        0.14474820788018405
+      ],
+      "decode_samples": [
+        0.005186666967347264,
+        0.0067182499915361404,
+        0.00690612499602139
+      ],
+      "roundtrip": true
+    }
+  ]
+}
