@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LZW-X explorer</title>
+<style>
+:root {
+  /* Workbench: input strip on top, then output map | inspector, then families, then streams. */
+  --bg: #f4f6f8; --panel: #fff; --ink: #1b2430; --muted: #5d6b7a; --line: #d9e0e7;
+  --accent: #0f6e8c; --window: #3b6fd1; --literal: #8a97a5; --edit: #c77a0a;
+  --edit-bg: #fff1dc; --phrase-bg: #dceff3; --window-bg: #e1e9fb; --literal-bg: #eef1f4; --good: #2e8b57;
+  --display: system-ui, -apple-system, "Segoe UI", sans-serif; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11161c; --panel: #1a2129; --ink: #e6ebf0; --muted: #9aa8b6; --line: #2b3541; --accent: #5fb7d1; --window: #8cb0f0;
+  --literal: #7f8c99; --edit: #f0b05a; --edit-bg: #3a2a12; --phrase-bg: #12323a; --window-bg: #1d2a46; --literal-bg: #222b35; --good: #5cc98a; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #11161c; --panel: #1a2129; --ink: #e6ebf0; --muted: #9aa8b6; --line: #2b3541; --accent: #5fb7d1; --window: #8cb0f0;
+  --literal: #7f8c99; --edit: #f0b05a; --edit-bg: #3a2a12; --phrase-bg: #12323a; --window-bg: #1d2a46; --literal-bg: #222b35; --good: #5cc98a; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--display); font-size: 15px; line-height: 1.45; }
+main { max-width: 1280px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 18px; }
+h1 { font-size: 24px; font-weight: 600; margin: 0; } h2 { font-size: 16px; font-weight: 600; margin: 0 0 10px; } h3 { font-size: 14px; margin: 0 0 4px; }
+p { margin: 0 0 8px; } .note { font-size: 13px; color: var(--muted); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; min-width: 0; }
+.input { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; }
+@media (max-width: 860px) { .input { grid-template-columns: 1fr; } }
+textarea { width: 100%; min-height: 160px; font-family: var(--mono); font-size: 12.5px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 8px; resize: vertical; }
+.opts { display: grid; gap: 10px; align-content: start; }
+.field { display: grid; gap: 4px; } .field label { font-size: 12px; color: var(--muted); font-weight: 500; }
+select, button, input[type=file], input[type=number] { font: inherit; color: var(--ink); }
+select, input[type=number] { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+button { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; cursor: pointer; }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+button:disabled { opacity: .5; cursor: progress; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.tile { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; display: grid; gap: 2px; }
+.tile .k { font-size: 12px; color: var(--muted); } .tile .v { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; } .tile .s { font-size: 12px; color: var(--muted); }
+.bench { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr); gap: 18px; }
+@media (max-width: 860px) { .bench { grid-template-columns: 1fr; } }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 5px; border: 1px solid var(--line); }
+.map { font-family: var(--mono); font-size: 12.5px; line-height: 1.6; white-space: pre-wrap; word-break: break-all; overflow-wrap: anywhere; max-height: 480px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; padding: 10px; background: var(--bg); }
+.tok { border-radius: 3px; cursor: pointer; padding: 1px 0; }
+.tok.k0 { background: var(--literal-bg); color: var(--literal); } .tok.k1 { background: var(--window-bg); color: var(--window); } .tok.k2 { background: var(--phrase-bg); color: var(--accent); }
+.tok.sel { outline: 2px solid var(--ink); } .tok.pending { opacity: .18; } .tok.famhl { outline: 2px dashed var(--edit); }
+.ed { background: var(--edit-bg); color: var(--edit); font-weight: 500; text-decoration: underline; text-decoration-thickness: 2px; } .ins { text-decoration-style: double; }
+.gap::before { content: "▾"; color: var(--edit); font-weight: 600; }
+.ctl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; } .ctl input[type=range] { flex: 1 1 160px; min-width: 0; } .ctl .n { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 13.5px; } .kv dt { color: var(--muted); } .kv dd { margin: 0; font-family: var(--mono); font-size: 12.5px; word-break: break-all; }
+.diff { font-family: var(--mono); font-size: 12.5px; white-space: pre-wrap; word-break: break-all; border: 1px solid var(--line); border-radius: 6px; padding: 8px; background: var(--bg); margin-top: 8px; }
+.diff .lbl { display: block; font-family: var(--display); font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+.del { color: var(--edit); text-decoration: line-through; background: var(--edit-bg); } .sub { color: var(--edit); background: var(--edit-bg); font-weight: 500; }
+.book { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 220px; overflow: auto; }
+.book li { display: grid; grid-template-columns: 3ch 1fr auto; gap: 8px; font-family: var(--mono); font-size: 12px; padding: 3px 6px; border-radius: 4px; border: 1px solid var(--line); }
+.book li .age { color: var(--accent); font-weight: 500; } .book li .txt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); } .book li .len { color: var(--muted); }
+.bars { display: grid; gap: 6px; } .bar { display: grid; grid-template-columns: 11ch 1fr 7ch; gap: 10px; align-items: center; font-size: 13px; }
+.bar .nm { color: var(--muted); font-family: var(--mono); font-size: 12px; } .bar .tr { height: 14px; background: var(--literal-bg); border-radius: 3px; overflow: hidden; } .bar .fl { height: 100%; background: var(--window); }
+.bar.phr .fl { background: var(--accent); } .bar.edt .fl { background: var(--edit); } .bar.lit .fl { background: var(--literal); } .bar.hdr .fl { background: var(--line); } .bar .by { text-align: right; font-variant-numeric: tabular-nums; }
+.fams { display: grid; gap: 10px; }
+.fam { border: 1px solid var(--line); border-left: 5px solid var(--accent); border-radius: 8px; padding: 10px 12px; background: var(--panel); cursor: pointer; }
+.fam:hover { border-color: var(--accent); } .fam.sel { box-shadow: inset 0 0 0 1px var(--accent); }
+.fam h3 small { color: var(--muted); font-weight: 400; }
+.consensus { font-family: var(--mono); font-size: 12.5px; white-space: pre-wrap; word-break: break-all; background: var(--bg); padding: 6px 8px; border-radius: 4px; margin: 4px 0 6px; }
+mark { color: inherit; border-radius: 2px; } mark.h1 { background: #ffe9c7; } mark.h2 { background: #ffd08a; } mark.h3 { background: #f5a94a; } mark.h4 { background: #e07f12; color: #fff; }
+:root[data-theme="dark"] mark.h1, :root:not([data-theme="light"]) mark.h1 { background: #4a3410; }
+.hist { display: flex; align-items: flex-end; gap: 2px; height: 28px; width: 180px; border-bottom: 1px solid var(--line); } .hist i { flex: 1; background: var(--edit); min-height: 1px; display: block; }
+.ribbon { width: 100%; height: 36px; display: block; border-radius: 4px; }
+.gram { font-family: var(--mono); font-size: 12px; line-height: 1.9; word-break: break-word; max-height: 120px; overflow: auto; } .gram span { color: var(--muted); }
+.ok { color: var(--good); font-weight: 500; } .bad { color: var(--edit); font-weight: 500; }
+.status { font-size: 13px; color: var(--muted); min-height: 1.4em; }
+details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+table { border-collapse: collapse; font-size: 12.5px; width: 100%; } th, td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--line); vertical-align: top; } th { color: var(--muted); font-weight: 500; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>LZW-X explorer</h1>
+    <p class="note">Compress your own input with LZ7X or LZ7P, then look at what the token stream says about it: which regions are copies of which, how copies differ from their ancestor, and which repeat families carry the most structure and the most variation.</p>
+  </header>
+
+  <section class="panel input">
+    <div>
+      <div class="field"><label for="text">Input (paste text, or load a file; up to 96 KB)</label>
+        <textarea id="text" spellcheck="false"></textarea></div>
+      <div class="ctl" style="margin-top:8px">
+        <input type="file" id="file" aria-label="Load a file">
+        <select id="sample" aria-label="Load a sample"><option value="">Load a sample…</option></select>
+        <span class="status" id="insize"></span>
+      </div>
+    </div>
+    <div class="opts">
+      <div class="field"><label for="algo">Codec</label><select id="algo">
+        <option value="lz77p" selected>LZ7P: window refs + phrase book + edits</option>
+        <option value="lz77x">LZ7X: window refs + edits (control)</option></select></div>
+      <div class="field"><label for="budget">Edits per reference</label><select id="budget">
+        <option value="0">0 (exact only)</option><option value="2">2</option><option value="8" selected>8</option><option value="16">16</option><option value="32">32 (slow)</option></select></div>
+      <div class="field"><label for="window">Window / dictionary</label><select id="window">
+        <option value="4096">4 KiB</option><option value="16384" selected>16 KiB</option><option value="65536">64 KiB</option></select></div>
+      <button class="primary" id="go" type="button">Compress and analyse</button>
+      <div class="status" id="status"></div>
+    </div>
+  </section>
+
+  <section class="tiles" id="tiles"></section>
+
+  <section class="panel" id="ribbonPanel" hidden>
+    <h2>Coverage</h2>
+    <svg class="ribbon" id="ribbon" viewBox="0 0 1000 36" preserveAspectRatio="none"></svg>
+    <p class="note" style="margin-top:6px">Colour = family, grey = short unnamed copy, pale = literal bytes; amber ticks mark copies that carry edits. Click a segment to select its token.</p>
+  </section>
+
+  <section class="bench" id="bench" hidden>
+    <div class="panel">
+      <h2>Output, painted by token</h2>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--literal-bg)"></i>literal run</span>
+        <span><i class="sw" style="background:var(--window-bg)"></i>window reference</span>
+        <span><i class="sw" style="background:var(--phrase-bg)"></i>phrase reference</span>
+        <span><i class="sw" style="background:var(--edit-bg)"></i>edited byte; ▾ deletion</span>
+      </div>
+      <div class="ctl">
+        <button id="play" type="button">Play</button><button id="step" type="button">Step</button>
+        <input id="pos" type="range" min="0" value="0" aria-label="Tokens decoded"><span class="n" id="posn"></span>
+      </div>
+      <div class="map" id="map" tabindex="0"></div>
+      <p class="note" id="verify" style="margin-top:8px"></p>
+    </div>
+    <div class="panel">
+      <h2>Inspector</h2>
+      <p class="note" id="hint">Click any token in the output, or a family below.</p>
+      <div id="insp"></div>
+      <h2 style="margin-top:14px">Phrase book at this step</h2>
+      <ol class="book" id="book"></ol>
+    </div>
+  </section>
+
+  <section class="panel" id="famPanel" hidden>
+    <h2>Families, ranked by surprise</h2>
+    <p class="note">surprise = explained bits × variation. Explained bits = (copies − 1) × length × literal bits/byte: the information the family accounts for. Variation = share of copies that differ from the ancestor. Tinted positions in a consensus are where copies carry edits; darker means more copies. Click a family to highlight its copies in the output.</p>
+    <div class="fams" id="fams"></div>
+    <h2 style="margin-top:16px">Grammar line</h2>
+    <div class="gram" id="gram"></div>
+    <p class="note" id="trans"></p>
+  </section>
+
+  <section class="panel" id="streamPanel" hidden>
+    <h2>Where the bytes go</h2>
+    <div class="bars" id="bars"></div>
+  </section>
+</main>
+
+<script>
+(() => {
+const SUB = 1, INS = 2, DEL = 3, TRANS = 4, PROMOTE_MIN = 32;
+const OPNAME = {1: 'substitute', 2: 'insert', 3: 'delete', 4: 'transpose'};
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const show = s => esc(s).replace(/\n/g, '↵\n');
+const PAL = ['#0f6e8c', '#3b6fd1', '#2e8b57', '#c77a0a', '#8b3fa8', '#b23a48', '#1f8a70', '#6b5b95', '#d95f02', '#1b9e77', '#7570b3', '#e7298a', '#66a61e', '#a6761d', '#666666', '#386cb0'];
+const color = id => PAL[id % PAL.length];
+let R = null, decoded = null, step = 0, selected = -1, selFam = -1, timer = null, inputBytes = null;
+
+// bytes <-> latin-1 string so edits and positions are byte-exact
+const b2s = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return s; };
+
+function applyPatch(source, edits) {
+  let out = '', marks = [], cursor = 0;
+  for (const [op, pos, ch] of edits) {
+    const copy = source.slice(cursor, pos); out += copy; for (let i = 0; i < copy.length; i++) marks.push('');
+    if (op === INS) { out += String.fromCharCode(ch); marks.push('ins'); cursor = pos; }
+    else if (op === SUB) { out += String.fromCharCode(ch); marks.push('ed'); cursor = pos + 1; }
+    else if (op === DEL) { marks.push('gap'); cursor = pos + 1; }
+    else { out += source[pos + 1] + source[pos]; marks.push('ed', 'ed'); cursor = pos + 2; }
+  }
+  const rest = source.slice(cursor); out += rest; for (let i = 0; i < rest.length; i++) marks.push('');
+  return {out, marks};
+}
+function decodeAll(tokens, promote) {
+  let output = '', book = [], frames = [];
+  const touch = ph => { const i = book.indexOf(ph); if (i >= 0) book.splice(i, 1); book.unshift(ph); if (book.length > 4096) book.pop(); };
+  for (const t of tokens) {
+    const f = {kind: t[0], start: output.length};
+    if (t[0] === 0) { f.text = t[1]; f.marks = []; output += t[1]; }
+    else if (t[0] === 1) {
+      const [, dist, len, edits] = t; const start = output.length - dist;
+      let source;
+      if (edits.length) { source = output.slice(start, start + len); const r = applyPatch(source, edits); f.text = r.out; f.marks = r.marks; }
+      else { let s = '', o = output; for (let i = 0; i < len; i++) { s += o[o.length - dist]; o += o[o.length - dist]; } f.text = s; f.marks = []; source = s; }
+      f.source = source; f.fields = {distance: dist, length: len, edits}; output += f.text;
+      if (promote && source.length >= PROMOTE_MIN) touch(source);
+    } else {
+      const [, age, skip, trim, edits] = t; const phrase = book[age];
+      const source = phrase.slice(skip, phrase.length - trim); const r = applyPatch(source, edits);
+      f.text = r.out; f.marks = r.marks; f.source = source; f.fields = {age, skip, trim, edits, phraseLength: phrase.length}; output += f.text;
+      if (promote && source.length >= PROMOTE_MIN) touch(source);
+    }
+    f.end = output.length; f.bookTop = book.slice(0, 12).map(p => ({len: p.length, head: p.slice(0, 40)})); f.bookSize = book.length;
+    frames.push(f);
+  }
+  return {output, frames};
+}
+
+function famOfToken(i) { return R.tokenFamily.get(i); }
+
+function renderTiles() {
+  const t = $('tiles'); t.innerHTML = '';
+  const add = (k, v, s) => { const el = document.createElement('div'); el.className = 'tile'; el.innerHTML = `<span class="k">${k}</span><span class="v">${v}</span><span class="s">${s || ''}</span>`; t.appendChild(el); };
+  add('archive', `${R.bytes.toLocaleString()} B`, `${(R.bytes / R.size * 100).toFixed(1)}% of ${R.size.toLocaleString()} B · ${R.seconds}s`);
+  add('zlib‑9', `${R.zlib9.toLocaleString()} B`, R.bytes <= R.zlib9 ? `${((1 - R.bytes / R.zlib9) * 100).toFixed(1)}% smaller than zlib` : `${((R.bytes / R.zlib9 - 1) * 100).toFixed(1)}% larger than zlib`);
+  const cov = R.analysis.coverage; const fam = cov.family || 0, copy = cov.copy || 0, lit = cov.literal || 0;
+  add('family copies', `${(fam / R.size * 100).toFixed(0)}%`, `${fam.toLocaleString()} B in ${R.analysis.families.length} families`);
+  add('novel bytes', `${(lit / R.size * 100).toFixed(0)}%`, `${lit.toLocaleString()} B literal · ${copy.toLocaleString()} B short copies`);
+  add('variants', `${R.edits}`, `${R.edited} edited copies · ${(R.edits * 1000 / Math.max(1, fam)).toFixed(1)} / kb`);
+  const d = R.analysis.depth; const maxd = Math.max(0, ...Object.keys(d).map(Number));
+  add('derivation depth', `${maxd}`, Object.keys(d).sort((a, b) => a - b).map(k => `d${k}: ${d[k]}`).join(' · '));
+}
+
+function renderRibbon() {
+  const svg = $('ribbon'); const W = 1000; let parts = [];
+  decoded.frames.forEach((f, i) => {
+    const x0 = f.start / R.size * W, x1 = f.end / R.size * W; const fid = famOfToken(i);
+    const fill = fid !== undefined ? color(fid) : (f.kind === 1 ? '#9fb0c0' : '#e3e8ed');
+    parts.push(`<rect data-i="${i}" x="${x0.toFixed(2)}" y="0" width="${Math.max(0.4, x1 - x0).toFixed(2)}" height="26" fill="${fill}" style="cursor:pointer"><title>${fid !== undefined ? 'F' + fid : (f.kind === 1 ? 'copy' : 'literal')} ${f.start}–${f.end}</title></rect>`);
+    if (f.marks.some(m => m)) parts.push(`<rect x="${x0.toFixed(2)}" y="28" width="${Math.max(0.4, x1 - x0).toFixed(2)}" height="6" fill="#c77a0a"/>`);
+  });
+  svg.innerHTML = parts.join('');
+}
+
+function renderMap() {
+  const m = $('map'); const parts = [];
+  decoded.frames.forEach((f, i) => {
+    const fid = famOfToken(i);
+    const cls = `tok k${f.kind}` + (i >= step ? ' pending' : '') + (i === selected ? ' sel' : '') + (selFam >= 0 && fid === selFam ? ' famhl' : '');
+    let inner = '';
+    if (f.marks.length) {
+      let run = '', runCls = '', ti = 0;
+      const flush = () => { if (run) inner += runCls ? `<span class="${runCls}">${show(run)}</span>` : show(run); run = ''; };
+      for (const mk of f.marks) {
+        if (mk === 'gap') { flush(); inner += '<span class="gap"></span>'; continue; }
+        const c = mk === 'ins' ? 'ed ins' : (mk === 'ed' ? 'ed' : ''); if (c !== runCls) { flush(); runCls = c; } run += f.text[ti++];
+      }
+      flush();
+    } else inner = show(f.text);
+    parts.push(`<span class="${cls}" data-i="${i}" tabindex="0">${inner}</span>`);
+  });
+  m.innerHTML = parts.join('');
+  $('posn').textContent = `${step} / ${decoded.frames.length} tokens · ${step ? decoded.frames[step - 1].end : 0} bytes`;
+  $('pos').max = decoded.frames.length; $('pos').value = step;
+  const cur = m.querySelector('.sel'); if (cur) cur.scrollIntoView({block: 'nearest'});
+}
+
+function renderInspector() {
+  const el = $('insp'); if (selected < 0) { el.innerHTML = ''; return; } $('hint').style.display = 'none';
+  const f = decoded.frames[selected]; const fid = famOfToken(selected);
+  let html = `<dl class="kv"><dt>token</dt><dd>#${selected} · ${['literal run', 'window reference', 'phrase reference'][f.kind]}${fid !== undefined ? ` · family F${fid}` : ''}</dd><dt>span</dt><dd>${f.start}–${f.end} (${f.end - f.start} bytes)</dd>`;
+  if (f.kind === 1) html += `<dt>distance</dt><dd>${f.fields.distance}</dd><dt>source length</dt><dd>${f.fields.length}</dd>`;
+  if (f.kind === 2) html += `<dt>age</dt><dd>${f.fields.age} of ${f.bookSize}</dd><dt>skip / trim</dt><dd>${f.fields.skip} / ${f.fields.trim} of ${f.fields.phraseLength} bytes</dd>`;
+  if (f.kind) { const e = f.fields.edits; html += `<dt>edits</dt><dd>${e.length ? e.map(([op, pos, ch]) => `${OPNAME[op]}@${pos}${op === SUB || op === INS ? ' ' + JSON.stringify(String.fromCharCode(ch)) : ''}`).join(', ') : 'none'}</dd>`; }
+  html += '</dl>';
+  if (f.kind && f.fields.edits.length) {
+    let src = '', cursor = 0; const s = f.source;
+    for (const [op, pos] of f.fields.edits) {
+      src += show(s.slice(cursor, pos));
+      if (op === SUB) { src += `<span class="sub">${show(s[pos])}</span>`; cursor = pos + 1; }
+      else if (op === DEL) { src += `<span class="del">${show(s[pos])}</span>`; cursor = pos + 1; }
+      else if (op === TRANS) { src += `<span class="sub">${show(s.slice(pos, pos + 2))}</span>`; cursor = pos + 2; }
+      else { src += '<span class="gap"></span>'; cursor = pos; }
+    }
+    src += show(s.slice(cursor));
+    let out = '', ti = 0;
+    for (const mk of f.marks) { if (mk === 'gap') { out += '<span class="gap"></span>'; continue; } const ch = show(f.text[ti++]); out += mk ? `<span class="${mk === 'ins' ? 'ed ins' : 'ed'}">${ch}</span>` : ch; }
+    html += `<div class="diff"><span class="lbl">source${f.kind === 2 ? ' (ancestor span)' : ''}: removed and replaced bytes marked</span>${src}</div><div class="diff"><span class="lbl">produced: inserted and replaced bytes marked</span>${out}</div>`;
+  } else if (f.kind) html += `<div class="diff"><span class="lbl">source copied verbatim</span>${show(f.source)}</div>`;
+  el.innerHTML = html;
+}
+
+function renderBook() {
+  const ol = $('book'); ol.innerHTML = ''; const f = step ? decoded.frames[step - 1] : null;
+  if (!f || !f.bookTop.length) { ol.innerHTML = '<li><span class="age"></span><span class="txt">(empty)</span><span class="len"></span></li>'; return; }
+  f.bookTop.forEach((p, i) => { const li = document.createElement('li'); li.innerHTML = `<span class="age">${i}</span><span class="txt">${show(p.head)}${p.len > 40 ? '…' : ''}</span><span class="len">${p.len} B</span>`; ol.appendChild(li); });
+  if (f.bookSize > 12) { const li = document.createElement('li'); li.innerHTML = `<span class="age">…</span><span class="txt">${f.bookSize - 12} more</span><span class="len"></span>`; ol.appendChild(li); }
+}
+
+function heatHtml(fam) {
+  const text = fam.text.slice(0, 400), heat = fam.heat, peak = Math.max(1, ...heat);
+  let out = '', run = '', level = -1;
+  const flush = () => { if (run) out += level ? `<mark class="h${level}">${show(run)}</mark>` : show(run); run = ''; };
+  for (let i = 0; i < text.length; i++) { const lv = heat[i] ? Math.min(4, Math.ceil(heat[i] * 4 / peak)) : 0; if (lv !== level) { flush(); level = lv; } run += text[i]; }
+  flush(); return out + (fam.text.length > 400 ? '…' : '');
+}
+
+function renderFamilies() {
+  const el = $('fams'); el.innerHTML = '';
+  const fams = R.analysis.families;
+  if (!fams.length) { el.innerHTML = '<p class="note">No phrase families: nothing 32 bytes or longer repeated (or the codec is LZ7X exact).</p>'; }
+  fams.slice(0, 60).forEach(f => {
+    const card = document.createElement('div'); card.className = 'fam' + (f.id === selFam ? ' sel' : ''); card.style.borderLeftColor = color(f.id);
+    const mx = Math.max(1, ...f.hotspots);
+    const ops = {}; f.citations.forEach(c => c.edits.forEach(([op]) => ops[op] = (ops[op] || 0) + 1));
+    card.innerHTML = `<h3><span class="sw" style="background:${color(f.id)}"></span>F${f.id} <small>surprise <b>${Math.round(f.score).toLocaleString()}</b> · ${f.text.length} B × ${f.citations.length} copies · variation ${(f.variation * 100).toFixed(0)}% · ${Math.round(f.variant_bits)} variant bits · explained ${Math.round(f.explained).toLocaleString()} bits · depth ${f.depth}</small></h3>
+      <div class="consensus">${heatHtml(f)}</div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center"><span class="note">defined at ${f.origin[0].toLocaleString()} · composition <code>${esc(f.rule)}</code> · ${Object.entries(ops).map(([o, c]) => `${OPNAME[o]} ${c}`).join(', ') || 'no edits'}</span><div class="hist" title="edit positions along the family">${f.hotspots.map(b => `<i style="height:${(b / mx * 100).toFixed(0)}%"></i>`).join('')}</div></div>
+      <details><summary>${f.citations.length} loci</summary><table><thead><tr><th>start</th><th>len</th><th>skip/trim</th><th>edits</th></tr></thead><tbody>${f.citations.map(c => `<tr><td>${c.start.toLocaleString()}</td><td>${c.end - c.start}</td><td>${c.skip}/${c.trim}</td><td class="mono">${esc(c.edits.map(([o, p, ch]) => `${OPNAME[o]}@${p}` + (o === SUB || o === INS ? ' ' + JSON.stringify(String.fromCharCode(ch)) : '')).join(', ')) || '—'}</td></tr>`).join('')}</tbody></table></details>`;
+    card.addEventListener('click', e => { if (e.target.closest('details')) return; selFam = selFam === f.id ? -1 : f.id; if (selFam >= 0) { selected = f.citations[0].token; step = Math.max(step, selected + 1); } renderFamilies(); renderMap(); renderInspector(); renderBook(); });
+    el.appendChild(card);
+  });
+  const g = R.analysis.grammar;
+  $('gram').innerHTML = g.map(x => x.startsWith('F') ? `<b style="color:${color(parseInt(x.slice(1)))}">${x}</b>` : `<span>${x}</span>`).join(' ');
+  const seq = g.filter(x => x.startsWith('F')).map(x => x.replace('*', '')); const tr = new Map();
+  for (let i = 1; i < seq.length; i++) { const k = seq[i - 1] + '→' + seq[i]; tr.set(k, (tr.get(k) || 0) + 1); }
+  $('trans').textContent = seq.length ? 'Most common family transitions: ' + [...tr.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `${k} ×${v}`).join(', ') : '';
+}
+
+const GROUP = {kinds: 'hdr', run_lengths: 'lit', literals: 'lit', distances: 'ref', lengths: 'ref', ages: 'phr', skips: 'phr', trims: 'phr', edit_counts: 'edt', ops: 'edt', gaps: 'edt', chars: 'edt'};
+function renderBars() {
+  const el = $('bars'); el.innerHTML = ''; const max = Math.max(1, R.header, ...R.streams.map(s => s.bytes));
+  for (const s of R.streams.concat([{name: 'container', bytes: R.header, symbols: 0, mode: '-'}])) {
+    const row = document.createElement('div'); row.className = 'bar ' + (GROUP[s.name] || 'hdr');
+    const per = s.symbols ? `${s.symbols} symbols, mode ${s.mode}, ${(s.bytes * 8 / s.symbols).toFixed(1)} bits/symbol` : '';
+    row.innerHTML = `<span class="nm">${s.name}</span><div class="tr" title="${per}"><div class="fl" style="width:${(s.bytes / max * 100).toFixed(1)}%"></div></div><span class="by">${s.bytes} B</span>`;
+    el.appendChild(row);
+  }
+}
+
+function renderAll() { renderMap(); renderInspector(); renderBook(); }
+function stopPlay() { if (timer) { clearInterval(timer); timer = null; $('play').textContent = 'Play'; } }
+
+async function compress() {
+  const text = $('text').value; if (!text && !inputBytes) { $('status').textContent = 'Paste some text or load a file first.'; return; }
+  $('go').disabled = true; $('status').textContent = 'Compressing… (pure Python; a few seconds per 8 KB at budget 8)';
+  const body = {algo: $('algo').value, budget: +$('budget').value, window: +$('window').value, transpositions: true};
+  if (inputBytes) body.base64 = btoa(b2s(inputBytes)); else body.text = text;
+  try {
+    const res = await fetch('/api/compress', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    const j = await res.json(); if (!res.ok) throw new Error(j.error || res.statusText);
+    R = j;
+    R.tokenFamily = new Map(); R.analysis.families.forEach(f => f.citations.forEach(c => R.tokenFamily.set(c.token, f.id)));
+    const input = inputBytes ? b2s(inputBytes) : b2s(new TextEncoder().encode(text));
+    decoded = decodeAll(R.tokens, R.analysis.families.length > 0 || body.algo === 'lz77p');
+    const ok = decoded.output === input;
+    $('verify').innerHTML = ok ? `<span class="ok">Round trip verified in this browser:</span> ${R.tokens.length} tokens → ${decoded.output.length} bytes identical to the input.` : `<span class="bad">Browser decode mismatch</span> (${decoded.output.length} vs ${input.length} bytes); server round trip ${R.ok ? 'passed' : 'failed'}.`;
+    step = decoded.frames.length; selected = -1; selFam = -1;
+    for (const id of ['ribbonPanel', 'bench', 'famPanel', 'streamPanel']) $(id).hidden = false;
+    renderTiles(); renderRibbon(); renderFamilies(); renderBars(); renderAll();
+    $('status').textContent = `Done in ${R.seconds}s.`;
+  } catch (e) { $('status').textContent = 'Error: ' + e.message; }
+  $('go').disabled = false;
+}
+
+$('go').addEventListener('click', compress);
+$('text').addEventListener('input', () => { inputBytes = null; $('insize').textContent = `${new TextEncoder().encode($('text').value).length.toLocaleString()} bytes`; });
+$('file').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; inputBytes = new Uint8Array(await f.arrayBuffer()); $('text').value = b2s(inputBytes.subarray(0, 4000)) + (inputBytes.length > 4000 ? '\n…(file loaded; preview truncated)' : ''); $('insize').textContent = `${f.name}: ${inputBytes.length.toLocaleString()} bytes`; });
+$('sample').addEventListener('change', e => { const s = SAMPLES[e.target.value]; if (!s) return; inputBytes = null; $('text').value = s.text; $('insize').textContent = `${s.description} · ${s.text.length.toLocaleString()} bytes`; });
+$('play').addEventListener('click', () => { if (!decoded) return; if (timer) return stopPlay(); if (step >= decoded.frames.length) step = 0; $('play').textContent = 'Pause'; timer = setInterval(() => { if (step >= decoded.frames.length) return stopPlay(); step++; selected = step - 1; renderAll(); }, 120); });
+$('step').addEventListener('click', () => { if (!decoded) return; stopPlay(); if (step < decoded.frames.length) { step++; selected = step - 1; renderAll(); } });
+$('pos').addEventListener('input', e => { if (!decoded) return; stopPlay(); step = +e.target.value; selected = step ? step - 1 : -1; renderAll(); });
+const pick = i => { selected = i; if (selected >= step) step = selected + 1; renderAll(); };
+$('map').addEventListener('click', e => { const t = e.target.closest('.tok'); if (t) pick(+t.dataset.i); });
+$('map').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const t = e.target.closest('.tok'); if (t) { e.preventDefault(); pick(+t.dataset.i); } } });
+$('ribbon').addEventListener('click', e => { const r = e.target.closest('rect[data-i]'); if (r) pick(+r.dataset.i); });
+
+let SAMPLES = [];
+fetch('/api/samples').then(r => r.json()).then(s => { SAMPLES = s; s.forEach((x, i) => { const o = document.createElement('option'); o.value = i; o.textContent = `${x.name}: ${x.description}`; $('sample').appendChild(o); }); $('sample').value = 0; $('sample').dispatchEvent(new Event('change')); });
+})();
+</script>
+</body>
+</html>

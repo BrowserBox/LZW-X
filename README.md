@@ -53,6 +53,38 @@ prioritized experiments, and evaluation criteria. The next priorities are prices
 learned from actual stream models and stronger exact-only controls, followed by
 candidate reuse, run-based edits, and block-level representation selection.
 
+## LZ7P: phrase book, uncapped edits, adaptive coding (branch `phrase-promotion`)
+
+`--algo lz77p` writes the `LZ7P` format: window references and literal runs as in
+LZ7X, plus phrase references. The unpatched source of every window reference is
+promoted into a move-to-front phrase book (32 bytes or longer); a later repeat
+cites a phrase by age with optional skip/trim, so a region reused in rotation
+among k others costs about log2(k) bits instead of log2(window) + log2(length).
+Sources are promoted *unpatched* so repeats cite the ancestor, not a sibling.
+A reference may carry up to 64 edits; the alignment minimises estimated bit
+cost (banded Viterbi), not edit count. Streams may use an adaptive range coder
+(`adaptive.py`, modes 4 and 5) that transmits no tables.
+
+On the 32 KiB synthetic matrix with window 16 KiB, against the previous LZ7X
+two-edit codec: L256/1% mixed 1656 -> 1325 bytes (bound 947), L64/5% sub
+4109 -> 3224 (bound 1765), L1024/5% mixed 4288 -> 3589 (bound 2937). Short text
+inputs still lose to zlib: patching pays about log2(L) bits per edit and text
+repeats are short. See `FORMAT.md` for the phrase-book rules.
+
+```bash
+./lzwx --help   # unchanged; the new paths are in arch.py
+python3 arch.py --mode compress --algo lz77p --max-dist 8 --use-transposition \
+  --report structure.html input.bin output.lz7p
+python3 app.py            # local explorer at http://127.0.0.1:8765
+```
+
+`--report out.html|out.md` writes a structure report: repeat families (ancestor
+sequences) ranked by *surprise* = explained bits x share of copies that carry
+edits, with edit positions tinted on each consensus, loci and edit scripts,
+derivation depth (families composed of earlier families), a coverage ribbon and
+the grammar line of family ids. `app.py` serves a single-page explorer over the
+same analysis for your own inputs (stdlib only; inputs up to 96 KB).
+
 ## Usage
 
 Requires Python 3.10 or later; no third-party dependencies.
