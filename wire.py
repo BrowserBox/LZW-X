@@ -3,6 +3,7 @@ import io
 import struct
 import zlib
 from collections import Counter
+import adaptive
 from matching import SUB, INS
 
 
@@ -106,6 +107,15 @@ def pack_stream(symbols, arithmetic_encode):
         packed = varint(width) + pack_bits(symbols, width)
         if len(packed) < len(payload):
             mode, payload, model_size = 3, packed, 0
+        # Adaptive codings transmit no model: mode 4 is a full adaptive tree over a
+        # small alphabet, mode 5 a bit-length/mantissa decomposition for any range.
+        if width <= 8:
+            small = bytes([width]) + adaptive.encode_small(symbols, width)
+            if len(small) < len(payload):
+                mode, payload, model_size = 4, small, 0
+        wide = adaptive.encode_wide(symbols)
+        if len(wide) < len(payload):
+            mode, payload, model_size = 5, wide, 0
     prefix = varint(count) + bytes([mode]) + varint(len(payload))
     return prefix + payload, dict(symbols=count, mode=mode, model_bytes=model_size,
                                  payload_bytes=len(payload) - model_size,
@@ -144,9 +154,16 @@ def unpack_stream(f, arithmetic_decode, symbol_limit):
         result = arithmetic_decode(coded, frequencies, count)
     elif mode == 3:
         result = unpack_bits(payload, count, read_varint(payload))
+    elif mode == 4:
+        width = read_exact(payload, 1)[0]
+        if not 1 <= width <= 8:
+            raise ValueError('Invalid adaptive alphabet width')
+        result = adaptive.decode_small(payload.read(), count, width)
+    elif mode == 5:
+        result = adaptive.decode_wide(payload.read(), count)
     else:
         raise ValueError('Unknown stream encoding')
-    if payload.read(1):
+    if mode < 4 and payload.read(1):
         raise ValueError('Trailing stream data')
     return result
 
@@ -165,13 +182,13 @@ def edit_streams(scripts):
     return [counts, operations, gaps, characters]
 
 
-def scripts_from_streams(streams):
+def scripts_from_streams(streams, limit=8):
     counts, operations, gaps, characters = streams
     operations, gaps, characters = map(iter, (operations, gaps, characters))
     scripts = []
     try:
         for count in counts:
-            if count > 8:
+            if count > limit:
                 raise ValueError('Edit budget exceeded')
             position, script = 0, []
             for _ in range(count):
@@ -216,24 +233,42 @@ def lzwx_restore(streams):
     return mixed
 
 
-def lz77_streams(tokens):
+def lz77_streams(tokens, promote=False):
+    """LZ7X: 9 streams. LZ7P (promote): 12 streams, adding phrase ages, skips and
+    trims for kind-2 tokens; kind-1 tokens keep using the distance/length streams."""
     kinds, run_lengths, literals, distances, lengths, scripts = [], [], [], [], [], []
+    ages, skips, trims = [], [], []
     for token in tokens:
         kinds.append(token[0])
         if token[0] == 0:
             run_lengths.append(len(token[1]))
             literals.extend(token[1])
-        else:
+        elif token[0] == 1:
             distances.append(token[1])
             lengths.append(token[2])
             scripts.append(token[3])
-    return [kinds, run_lengths, literals, distances, lengths] + edit_streams(scripts)
+        elif token[0] == 2 and promote:
+            ages.append(token[1])
+            skips.append(token[2])
+            trims.append(token[3])
+            scripts.append(token[4])
+        else:
+            raise ValueError('Invalid LZ77 token')
+    streams = [kinds, run_lengths, literals, distances, lengths]
+    if promote:
+        streams += [ages, skips, trims]
+    return streams + edit_streams(scripts)
 
 
-def lz77_restore(streams):
-    kinds, run_lengths, literals, distances, lengths, *edits = streams
-    scripts = iter(scripts_from_streams(edits))
-    run_lengths, distances, lengths = map(iter, (run_lengths, distances, lengths))
+def lz77_restore(streams, promote=False, edit_limit=8):
+    if promote:
+        kinds, run_lengths, literals, distances, lengths, ages, skips, trims, *edits = streams
+    else:
+        kinds, run_lengths, literals, distances, lengths, *edits = streams
+        ages, skips, trims = [], [], []
+    scripts = iter(scripts_from_streams(edits, edit_limit))
+    run_lengths, distances, lengths, ages, skips, trims = map(
+        iter, (run_lengths, distances, lengths, ages, skips, trims))
     if any(value > 255 for value in literals):
         raise ValueError('Invalid literal byte')
     literals = bytes(literals)
@@ -248,11 +283,14 @@ def lz77_restore(streams):
                 at += length
             elif kind == 1:
                 tokens.append((1, next(distances), next(lengths), next(scripts)))
+            elif kind == 2 and promote:
+                tokens.append((2, next(ages), next(skips), next(trims), next(scripts)))
             else:
                 raise ValueError('Invalid LZ77 token')
     except StopIteration as error:
         raise ValueError('Truncated LZ77 streams') from error
-    if at != len(literals) or any(next(it, None) is not None for it in (run_lengths, distances, lengths, scripts)):
+    if at != len(literals) or any(next(it, None) is not None
+                                  for it in (run_lengths, distances, lengths, ages, skips, trims, scripts)):
         raise ValueError('Trailing LZ77 symbols')
     return tokens
 
