@@ -253,7 +253,87 @@ class CodecTests(unittest.TestCase):
         for options in ({'max_dict_size': 1}, {'max_dist': -1}, {'max_dist': 9}, {'candidate_limit': 0}):
             with self.assertRaises(ValueError):
                 arch.write_compressed(io.BytesIO(), 'lzwx', b'abc', **options)
+        with self.assertRaises(ValueError):
+            arch.write_compressed(io.BytesIO(), 'lz77x', b'abc', max_dist=9)
+        with self.assertRaises(ValueError):
+            arch.write_compressed(io.BytesIO(), 'lz77p', b'abc', max_dist=lz77x.MAX_EDITS + 1)
 
+    def test_phrase_promotion_roundtrips_and_uses_phrases(self):
+        from benchmarks import synthetic
+        data = synthetic(128, 0.01, 'mixed', 12288, seed=7)
+        for budget in (0, 2, 16):
+            with self.subTest(budget=budget):
+                compressed, stats = self.encode('lz77p', data, max_dict_size=8192, max_dist=budget,
+                                                use_transposition=True)
+                self.assertEqual(compressed[:4], arch.MAGIC_LZ77P)
+                self.assertGreater(stats['phrase_references'], 0)
+        exact, _ = self.encode('lz77p', data, max_dict_size=8192, max_dist=0)
+        _, fuzzy_stats = self.encode('lz77p', data, max_dict_size=8192, max_dist=16, use_transposition=True)
+        # The large budget must actually be exercised: at least one reference with more than 8 edits.
+        self.assertGreater(fuzzy_stats['edited_phrases'], 0)
+        tokens = lz77x.compress(data, max_dist=16, window=8192, use_transposition=True, promote=True)
+        self.assertTrue(any(len(token[-1]) > 8 for token in tokens if token[0]))
+        self.assertEqual(lz77x.decompress(tokens, len(data), promote=True), data)
+
+    def test_phrase_book_is_mirrored_and_validated(self):
+        # Window reference promotes its unpatched source; a phrase reference cites it by age.
+        base = bytes(range(65, 97))                     # 32 bytes: PROMOTE_MIN
+        tokens = [(0, base), (1, 32, 32, []), (2, 0, 0, 0, [(SUB, 3, ord('x'))]),
+                  (2, 0, 4, 2, []), (2, 0, 0, 0, [])]
+        patched = bytearray(base); patched[3] = ord('x')
+        # The cited 26-byte sub-span is below PROMOTE_MIN, so the book still holds only `base`.
+        expected = base * 2 + bytes(patched) + base[4:30] + base
+        self.assertEqual(lz77x.decompress(tokens, promote=True), expected)
+        with self.assertRaises(ValueError):            # kind 2 is not valid in LZ7X
+            lz77x.decompress(tokens)
+        for bad in ([(0, base), (2, 0, 0, 0, [])],                        # empty book
+                    [(0, base), (1, 32, 32, []), (2, 1, 0, 0, [])],       # age out of range
+                    [(0, base), (1, 32, 32, []), (2, 0, 16, 16, [])],     # skip + trim too large
+                    [(0, base), (1, 32, 32, []), (2, 0, 0, -1, [])]):
+            with self.assertRaises(ValueError):
+                lz77x.decompress(bad, promote=True)
+        streams = wire.lz77_streams(tokens, promote=True)
+        self.assertEqual(len(streams), 12)
+        self.assertEqual(wire.lz77_restore(streams, promote=True, edit_limit=lz77x.MAX_EDITS), tokens)
+        with self.assertRaises(ValueError):
+            wire.lz77_streams(tokens)
+
+    def test_phrase_promotion_witnesses(self):
+        from benchmarks import witnesses
+        for name, data in witnesses(4096):
+            with self.subTest(witness=name):
+                self.encode('lz77p', data, max_dict_size=512, max_dist=4, use_transposition=True)
+
+
+class ReportTests(unittest.TestCase):
+    def test_report_replays_tokens_and_renders(self):
+        import report
+        from benchmarks import synthetic
+        data = synthetic(48, 0.02, 'mixed', 6144, seed=11)
+        for promote in (False, True):
+            tokens = lz77x.compress(data, max_dist=8, window=8192, use_transposition=True, promote=promote)
+            analysis = report.analyze(data, tokens, promote=promote)
+            self.assertEqual(analysis['output'], data)
+            self.assertEqual(sum(analysis['coverage'].values()), len(data))
+            if promote:
+                self.assertGreater(len(analysis['families']), 0)
+                self.assertTrue(any(f.citations for f in analysis['families']))
+            text = report.markdown(analysis)
+            page = report.html_report(analysis)
+            self.assertIn('## Families', text)
+            self.assertTrue(page.startswith('<!DOCTYPE html>'))
+
+    def test_report_cli(self):
+        import subprocess, sys, tempfile
+        from benchmarks import synthetic
+        with tempfile.TemporaryDirectory() as directory:
+            directory = Path(directory)
+            (directory / 'in.bin').write_bytes(synthetic(48, 0.02, 'mixed', 3072, seed=3))
+            program = str(Path(arch.__file__).resolve())
+            subprocess.run([sys.executable, program, '--mode', 'compress', '--algo', 'lz77p', '--max-dist', '4',
+                            '--report', str(directory / 'r.md'), str(directory / 'in.bin'), str(directory / 'out.lz7p')],
+                           check=True, capture_output=True)
+            self.assertIn('Repeat families', (directory / 'r.md').read_text())
 
 if __name__ == '__main__':
     unittest.main()

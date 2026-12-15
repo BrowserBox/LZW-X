@@ -9,9 +9,11 @@ Algorithms:
     lzw   - Standard LZW compression
     lzwx  - LZW with edit-distance matching (LZW-X / LZW*)
     lz77x - Sliding-window LZ77 references with sparse patches
+    lz77p - lz77x plus promoted phrases (reference outputs become citable phrases)
 """
 
 import argparse
+import os
 import bisect
 import struct
 import sys
@@ -504,6 +506,7 @@ def lzwx_decompress(encoded: list[int], max_dict_size: int = 65536, progress: Pr
 MAGIC_LZW = b'LZW\x00'
 MAGIC_LZWX = b'LZWX'
 MAGIC_LZ77X = b'LZ7X'
+MAGIC_LZ77P = b'LZ7P'  # LZ77-X plus promoted phrases; edit budget up to lz77x.MAX_EDITS
 VERSION = 4  # Compact typed streams, bounded models, and checksum
 
 
@@ -561,8 +564,10 @@ def write_compressed(f: BinaryIO, algo: str, data: bytes, max_dict_size: int = 6
                      stats=None, candidate_limit: int = 16):
     if not 256 <= max_dict_size <= 1 << 24:
         raise ValueError('Dictionary/window size must be between 256 and 16777216')
-    if not 0 <= max_dist <= 8 or candidate_limit < 1:
+    if not 0 <= max_dist <= lz77x.MAX_EDITS or candidate_limit < 1:
         raise ValueError('Invalid edit budget or candidate limit')
+    if algo in ('lzwx',) and max_dist > 8:
+        raise ValueError('LZW-X supports at most eight edits per phrase')
     progress = Progress(len(data), desc=f'Compressing ({algo.upper()})', enabled=show_progress) if show_progress else None
     if algo == 'lzw':
         codes = lzw_compress(data, max_dict_size, progress)
@@ -573,12 +578,19 @@ def write_compressed(f: BinaryIO, algo: str, data: bytes, max_dict_size: int = 6
         mixed = lzwx_compress(data, max_dist, max_dict_size, use_transposition,
                              use_substitution, progress, stats, candidate_limit)
         magic, streams = MAGIC_LZWX, wire.lzwx_streams(mixed)
-    elif algo == 'lz77x':
+    elif algo in ('lz77x', 'lz77p'):
+        promote = algo == 'lz77p'
+        if not promote and max_dist > 8:
+            raise ValueError('LZ7X supports at most eight edits per reference; use lz77p')
         tokens = lz77x.compress(data, max_dist=max_dist, window=max_dict_size,
                               use_transposition=use_transposition,
                               use_substitution=use_substitution, stats=stats,
-                              candidate_limit=candidate_limit, progress=progress)
-        magic, streams = MAGIC_LZ77X, wire.lz77_streams(tokens)
+                              candidate_limit=candidate_limit, progress=progress,
+                              promote=promote)
+        magic = MAGIC_LZ77P if promote else MAGIC_LZ77X
+        streams = wire.lz77_streams(tokens, promote)
+        if stats is not None:
+            stats['_tokens'] = tokens   # for --report; removed before JSON output
     else:
         raise ValueError(f'Unknown algorithm: {algo}')
     wire.write(f, magic, data, max_dict_size, streams, arithmetic_encode, stats)
@@ -593,7 +605,8 @@ def read_compressed(f: BinaryIO, show_progress: bool = False) -> tuple[str, byte
         return _read_legacy(f, show_progress)
     if version != VERSION:
         raise ValueError(f'Unsupported version: {version}')
-    variants = {MAGIC_LZW: ('lzw', 1), MAGIC_LZWX: ('lzwx', 5), MAGIC_LZ77X: ('lz77x', 9)}
+    variants = {MAGIC_LZW: ('lzw', 1), MAGIC_LZWX: ('lzwx', 5), MAGIC_LZ77X: ('lz77x', 9),
+                MAGIC_LZ77P: ('lz77p', 12)}
     if magic not in variants:
         raise ValueError(f'Invalid file magic: {magic}')
     algo, count = variants[magic]
@@ -602,8 +615,11 @@ def read_compressed(f: BinaryIO, show_progress: bool = False) -> tuple[str, byte
         data = lzw_decompress(streams[0], dictionary_size)
     elif algo == 'lzwx':
         data = lzwx_decompress(wire.lzwx_restore(streams), dictionary_size)
-    else:
+    elif algo == 'lz77x':
         data = lz77x.decompress(wire.lz77_restore(streams), original_size)
+    else:
+        tokens = wire.lz77_restore(streams, promote=True, edit_limit=lz77x.MAX_EDITS)
+        data = lz77x.decompress(tokens, original_size, promote=True)
     if len(data) != original_size or zlib.crc32(data) != checksum:
         raise ValueError('Decompressed size or checksum mismatch')
     return algo, data
@@ -678,7 +694,7 @@ def main():
     )
     parser.add_argument('--mode', '-m', required=True, choices=['compress', 'decompress'],
                         help='Operation mode')
-    parser.add_argument('--algo', '-a', choices=['lzw', 'lzwx', 'lz77x'], default='lzwx',
+    parser.add_argument('--algo', '-a', choices=['lzw', 'lzwx', 'lz77x', 'lz77p'], default='lzwx',
                         help='Algorithm (default: lzwx)')
     parser.add_argument('input', help='Input file (use - for stdin)')
     parser.add_argument('output', help='Output file (use - for stdout)')
@@ -699,6 +715,8 @@ def main():
     parser.add_argument('--candidates', type=int, default=16,
                         help='Maximum candidate references per position')
     parser.add_argument('--stats-json', help='Write compression measurements as JSON')
+    parser.add_argument('--report', help='Write a structure report (.html or .md) of repeat families, '
+                        'variants and composition found while compressing (lz77x/lz77p only)')
 
     args = parser.parse_args()
 
@@ -721,8 +739,18 @@ def main():
                          show_progress=args.progress, max_dist=args.max_dist,
                          candidate_limit=args.candidates, stats=stats)
         out_data = buf.getvalue()
+        tokens = stats.pop('_tokens', None)
         stats.update(algorithm=args.algo, original_bytes=len(in_data),
                      compressed_bytes=len(out_data), seconds=time.perf_counter() - started)
+        if args.report:
+            if tokens is None:
+                parser.error('--report needs --algo lz77x or lz77p')
+            import report
+            analysis = report.analyze(in_data, tokens, promote=args.algo == 'lz77p')
+            title = f'Structure of {os.path.basename(args.input)}'
+            text = report.html_report(analysis, title) if args.report.endswith('.html') else report.markdown(analysis, title)
+            with open(args.report, 'w', encoding='utf-8') as report_file:
+                report_file.write(text)
         if args.stats_json:
             import json
             with open(args.stats_json, 'w') as stats_file:

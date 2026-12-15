@@ -24,7 +24,8 @@ import arch
 ROOT = Path(__file__).resolve().parent
 BASELINE = 'ca1b192a367397ca54fada3f9b4ad1b37b55ce97'
 VARIANTS = ('original-lzw', 'original-lzwx', 'compact-lzw', 'lzwx-exact',
-            'lzwx-fuzzy', 'lz77-exact', 'lz77-fuzzy', 'zlib-6')
+            'lzwx-fuzzy', 'lz77-exact', 'lz77-fuzzy',
+            'lz77p-exact', 'lz77p-fuzzy', 'lz77p-fuzzy32', 'zlib-6')
 
 
 def original_module(revision):
@@ -161,9 +162,19 @@ def run_variant(name, data, original, dictionary_size, candidates):
     elif name == 'zlib-6':
         output.write(zlib.compress(data, 6))
     else:
-        algo = 'lzw' if name == 'compact-lzw' else ('lz77x' if name.startswith('lz77-') else 'lzwx')
+        if name == 'compact-lzw':
+            algo = 'lzw'
+        elif name.startswith('lz77p-'):
+            algo = 'lz77p'
+        elif name.startswith('lz77-'):
+            algo = 'lz77x'
+        else:
+            algo = 'lzwx'
+        # '-exact' is the control; '-fuzzy' keeps the historical two-edit budget;
+        # '-fuzzy32' uses a 32-edit budget (lz77p only, or lz77 would exceed LZ7X).
+        budget = 0 if name.endswith('exact') else (32 if name.endswith('fuzzy32') else 2)
         arch.write_compressed(output, algo, data, max_dict_size=dictionary_size,
-                              max_dist=2 if name.endswith('fuzzy') else 0,
+                              max_dist=budget,
                               use_transposition=True, stats=stats, candidate_limit=candidates)
     compression_seconds = time.perf_counter() - start
     compressed = output.getvalue()
