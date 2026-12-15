@@ -335,5 +335,25 @@ class ReportTests(unittest.TestCase):
                            check=True, capture_output=True)
             self.assertIn('Repeat families', (directory / 'r.md').read_text())
 
+class TextMotifTests(unittest.TestCase):
+    def test_phrases_frames_and_stems(self):
+        import textmotifs
+        text = ('"Hold still," said the man. "Quick!" said the man. "Yes, sir," said Joe. "No, sir," said I. '
+                'He tilted me again. He tilted me again. He tilted me again. The young man limped; the young man '
+                'was limping and hugging himself, hugged his arms, and looked and looked and was looking. ') * 3
+        ts = textmotifs.analyze_text(text.encode())
+        self.assertIsNotNone(ts)
+        phrases = [' '.join(p['words']) for p in ts['phrases']]
+        self.assertTrue(any('tilted me again' in p for p in phrases), phrases[:10])
+        frames = [' '.join(f['words']) for f in ts['frames']]
+        self.assertTrue(any(f.startswith('said •') or 'said •' in f for f in frames), frames[:10])
+        stems = {s['stem'] for s in ts['stems']}
+        self.assertTrue(stems & {'look', 'limp', 'hug'}, stems)
+        for item in ts['phrases'] + ts['frames'] + ts['stems']:
+            for occ in item['occurrences']:
+                self.assertLess(occ[0], occ[1])
+        self.assertIsNone(textmotifs.analyze_text(b'\xff\xfe binary'))
+        self.assertIn('Word-level structure', textmotifs.markdown(ts))
+
 if __name__ == '__main__':
     unittest.main()

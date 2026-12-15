@@ -75,6 +75,15 @@ mark { color: inherit; border-radius: 2px; } mark.h1 { background: #ffe9c7; } ma
 .status { font-size: 13px; color: var(--muted); min-height: 1.4em; }
 details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
 table { border-collapse: collapse; font-size: 12.5px; width: 100%; } th, td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--line); vertical-align: top; } th { color: var(--muted); font-weight: 500; }
+.textgrid { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 1.6fr); gap: 14px; }
+@media (max-width: 860px) { .textgrid { grid-template-columns: 1fr; } }
+.items { display: grid; gap: 6px; max-height: 520px; overflow: auto; align-content: start; }
+.item { border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 13px; }
+.item:hover { border-color: var(--accent); } .item.sel { box-shadow: inset 0 0 0 1px var(--accent); border-color: var(--accent); }
+.item .ph { font-family: var(--mono); font-size: 12.5px; } .item .ph b { color: var(--edit); } .item .m { color: var(--muted); font-size: 12px; }
+.textview { font-family: var(--mono); font-size: 12.5px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; max-height: 520px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; padding: 10px; background: var(--bg); }
+.textview mark.occ { background: var(--phrase-bg); color: var(--accent); border-radius: 2px; } .textview mark.slot { background: var(--edit-bg); color: var(--edit); font-weight: 600; }
+.tab { font-size: 13px; } .tab.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -148,6 +157,20 @@ table { border-collapse: collapse; font-size: 12.5px; width: 100%; } th, td { te
     <h2 style="margin-top:16px">Grammar line</h2>
     <div class="gram" id="gram"></div>
     <p class="note" id="trans"></p>
+  </section>
+
+  <section class="panel" id="textPanel" hidden>
+    <h2>Word-level structure</h2>
+    <p class="note" id="textNote"></p>
+    <div class="ctl">
+      <button type="button" data-tab="phrases" class="tab primary">Repeated phrases</button>
+      <button type="button" data-tab="frames" class="tab">Frames with a slot</button>
+      <button type="button" data-tab="stems" class="tab">Stem families</button>
+    </div>
+    <div class="textgrid">
+      <div class="items" id="textItems"></div>
+      <div class="textview" id="textView"></div>
+    </div>
   </section>
 
   <section class="panel" id="streamPanel" hidden>
@@ -329,6 +352,46 @@ function renderBars() {
   }
 }
 
+// ---- word-level structure -----------------------------------------------------
+let textTab = 'phrases', textSel = -1, inputStr = '';
+function renderText() {
+  const T = R.text; const panel = $('textPanel');
+  if (!T) { panel.hidden = true; return; }
+  panel.hidden = false;
+  $('textNote').textContent = `${T.words.toLocaleString()} word tokens, vocabulary ${T.vocabulary.toLocaleString()}. Words are the symbols here: repeated phrases are maximal word n-grams; a frame is an n-gram that recurs with one position varying (its slot); stems are words sharing a root with different suffixes. Click an item to highlight its occurrences.`;
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('primary', b.dataset.tab === textTab));
+  const items = T[textTab]; const el = $('textItems'); el.innerHTML = '';
+  items.forEach((it, i) => {
+    const d = document.createElement('div'); d.className = 'item' + (i === textSel ? ' sel' : '');
+    if (it.kind === 'phrase') d.innerHTML = `<div class="ph">${esc(it.display.replace(/\n/g, '↵'))}</div><div class="m">${it.count} × ${it.n} words · explained ${Math.round(it.explained).toLocaleString()} bits</div>`;
+    else if (it.kind === 'frame') d.innerHTML = `<div class="ph">${it.words.map(w => w === '•' ? '<b>•</b>' : esc(w)).join(' ')}</div><div class="m">surprise ${Math.round(it.score).toLocaleString()} · ${it.count} occurrences · diversity ${(it.variation * 100).toFixed(0)}% · fillers: ${it.fillers.slice(0, 8).map(([w, c]) => `${esc(w)} ×${c}`).join(', ')}${it.fillers.length > 8 ? ', …' : ''}</div>`;
+    else d.innerHTML = `<div class="ph">${esc(it.stem)}-</div><div class="m">surprise ${Math.round(it.score).toLocaleString()} · ${it.members.map(([w, c]) => `${esc(w)} ×${c}`).join(', ')}</div>`;
+    d.addEventListener('click', () => { textSel = textSel === i ? -1 : i; renderText(); });
+    el.appendChild(d);
+  });
+  // text view with highlights (byte offsets -> latin-1 string indices are equal)
+  const view = $('textView'); const sel = textSel >= 0 ? items[textSel] : null;
+  if (!sel) { view.innerHTML = esc(utf8(inputStr.slice(0, 20000))) + (inputStr.length > 20000 ? '…' : ''); return; }
+  const marks = [];
+  for (const o of sel.occurrences) { marks.push([o[0], o[1], 'occ']); if (o.length === 4) marks.push([o[2], o[3], 'slot']); }
+  marks.sort((a, b) => a[0] - b[0] || (a[2] === 'slot' ? 1 : -1));
+  let out = '', cur = 0; const open = [];
+  const text = inputStr;
+  // render by walking bytes; nested slot inside occ
+  const events = [];
+  for (const [a, b, c] of marks) { events.push([a, 1, c]); events.push([b, -1, c]); }
+  events.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  for (const [pos, kind, c] of events) {
+    if (pos > cur) { out += esc(utf8(text.slice(cur, pos))); cur = pos; }
+    out += kind === 1 ? `<mark class="${c}">` : '</mark>';
+  }
+  out += esc(utf8(text.slice(cur)));
+  view.innerHTML = out;
+  const first = view.querySelector('mark'); if (first) first.scrollIntoView({block: 'center'});
+}
+function utf8(latin1) { try { return decodeURIComponent(escape(latin1)); } catch (e) { return latin1; } }
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { textTab = b.dataset.tab; textSel = -1; renderText(); }));
+
 function renderAll() { renderMap(); renderInspector(); renderBook(); }
 function stopPlay() { if (timer) { clearInterval(timer); timer = null; $('play').textContent = 'Play'; } }
 
@@ -343,12 +406,13 @@ async function compress() {
     R = j;
     R.tokenFamily = new Map(); R.analysis.families.forEach(f => f.citations.forEach(c => R.tokenFamily.set(c.token, f.id)));
     const input = inputBytes ? b2s(inputBytes) : b2s(new TextEncoder().encode(text));
+    inputStr = input; textSel = -1;
     decoded = decodeAll(R.tokens, R.analysis.families.length > 0 || body.algo === 'lz77p');
     const ok = decoded.output === input;
     $('verify').innerHTML = ok ? `<span class="ok">Round trip verified in this browser:</span> ${R.tokens.length} tokens → ${decoded.output.length} bytes identical to the input.` : `<span class="bad">Browser decode mismatch</span> (${decoded.output.length} vs ${input.length} bytes); server round trip ${R.ok ? 'passed' : 'failed'}.`;
     step = decoded.frames.length; selected = -1; selFam = -1;
     for (const id of ['ribbonPanel', 'bench', 'famPanel', 'streamPanel']) $(id).hidden = false;
-    renderTiles(); renderRibbon(); renderFamilies(); renderBars(); renderAll();
+    renderTiles(); renderRibbon(); renderFamilies(); renderBars(); renderAll(); renderText();
     $('status').textContent = `Done in ${R.seconds}s.`;
   } catch (e) { $('status').textContent = 'Error: ' + e.message; }
   $('go').disabled = false;

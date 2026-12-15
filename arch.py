@@ -748,7 +748,11 @@ def main():
             import report
             analysis = report.analyze(in_data, tokens, promote=args.algo == 'lz77p')
             title = f'Structure of {os.path.basename(args.input)}'
-            text = report.html_report(analysis, title) if args.report.endswith('.html') else report.markdown(analysis, title)
+            if args.report.endswith('.html'):
+                text = report.html_report(analysis, title)
+            else:
+                import textmotifs
+                text = report.markdown(analysis, title) + '\n' + textmotifs.markdown(textmotifs.analyze_text(in_data))
             with open(args.report, 'w', encoding='utf-8') as report_file:
                 report_file.write(text)
         if args.stats_json:

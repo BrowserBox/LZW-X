@@ -29,6 +29,7 @@ sys.path.insert(0, str(ROOT))
 import arch          # noqa: E402
 import lz77x         # noqa: E402
 import report        # noqa: E402
+import textmotifs    # noqa: E402
 from matching import SUB, INS  # noqa: E402
 
 MAX_INPUT = 96 * 1024
@@ -104,6 +105,7 @@ def compress_payload(data, algo, budget, window, transpositions):
         edits=sum(stats['operations'].values()), seconds=None,
         analysis=dict(coverage=dict(analysis['coverage']), grammar=analysis['grammar'],
                       families=fams, depth=depth, bits_per_byte=bpb),
+        text=textmotifs.analyze_text(data),
     )
 
 
